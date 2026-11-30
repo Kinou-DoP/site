@@ -1629,13 +1629,14 @@
         var ty = document.createElement("p"); ty.className = "sc-type"; ty.textContent = typesOf(p).join(" · "); w.appendChild(ty);
         var g = document.createElement("div"); g.className = "sc-grid"; w.appendChild(g);
         var big;
-        if (film || !all.length) {
+        var cropped = !film && all.length && p.zoom > 1 && p.zoomThumb; // projet en images dont la vignette est recadrée (admin) : on montre cette vignette recadrée, pas la 1re image brute (Gus 30/11)
+        if (film || !all.length || cropped) {
           big = document.createElement("div"); big.className = "still sc-big"; big.style.setProperty("--h", p.h);
           if (p.zoom > 1) { big.style.setProperty("--z", p.zoom); if (p.zoomPos) big.style.setProperty("--zp", p.zoomPos); if (p.zoomThumb) big.classList.add("zoomed"); }
-          if (p.img) loadImg(thumb(p.img, FW), function (u) { big.style.setProperty("--img", 'url("' + u + '")'); });
+          if (p.img || cropped) loadImg(thumb(p.img || all[0], FW), function (u) { big.style.setProperty("--img", 'url("' + u + '")'); });
           big.addEventListener("mouseenter", function () { showProj(p); slowHover(big, true); });
           big.addEventListener("mouseleave", function () { slowHover(big, false); document.body.classList.remove("proj-on"); });
-          big.addEventListener("click", function () { openPlayer(p, false, films.length ? films : [p]); });
+          big.addEventListener("click", function () { if (cropped) openShowStill(p, 0); else openPlayer(p, false, films.length ? films : [p]); });
           slowThumb(big, p);
           if (film) big.insertAdjacentHTML("beforeend", '<svg class="sc-play" viewBox="0 0 24 28" aria-hidden="true"><path d="M2 2 L22 14 L2 26 Z"/></svg>');
         } else {
