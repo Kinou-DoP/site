@@ -751,7 +751,7 @@
     function loadImg(u, cb) {
       var im = new Image(), raw = "", o = ORIG[u], u0 = u, fin = false;
       try { im.fetchPriority = "high"; } catch (e) {} // devant les vidéos (même serveur : notre CloudFront)
-      pre.img++; var done = function (x) { if (!fin) { fin = true; pre.img--; } cb(x); };
+      pre.img++; var done = function (x) { if (!fin) { fin = true; pre.img--; } cb(x, im); };
       im.onload = function () { GOT[u0] = im.src; done(im.src); };
       // Notre vignette absente (film ajouté depuis) : celle de Slate, puis l'original sur S3.
       im.onerror = function () { if (o) { im.src = o; u = o; o = null; return; } if (!raw && (raw = slateRaw(u))) im.src = raw; else done(u); };
@@ -1229,7 +1229,7 @@
         v.src = x.full || x.video; w.appendChild(v); (row || pgal).appendChild(w);
         if (seen) seen.observe(w); else reveal(w);
       });
-      orderedLoad(order, function (it) { it.el.style.backgroundImage = 'url("' + it.src + '")'; it.el.classList.add("shown"); },
+      orderedLoad(order, function (it) { it.el.style.backgroundImage = 'url("' + it.src + '")'; if (it.ar && !it.el.classList.contains("cr")) it.el.style.aspectRatio = String(it.ar); /* format réel de l'image, sans rognage (Gus 30/11) ; recadrage de l'admin : son propre cadre */ it.el.classList.add("shown"); },
         function () { return run === galRun && player.classList.contains("on"); });
     }
     // Une seule video du lecteur joue a la fois (film et videos du dessous).
@@ -1242,7 +1242,7 @@
     function orderedLoad(items, show, alive) {
       var next = 0, done = 0;
       function pump() { while (next < items.length && next - done < 4) load(items[next++]); }
-      function load(it) { loadImg(it.src, function (u) { it.src = u; it.ok = true; flush(); }); }
+      function load(it) { loadImg(it.src, function (u, im) { it.src = u; it.ok = true; it.ar = im && im.naturalWidth && im.naturalHeight ? im.naturalWidth / im.naturalHeight : 0; flush(); }); }
       function flush() { if (!alive()) return; while (done < items.length && items[done].ok) show(items[done++]); pump(); }
       pump();
     }

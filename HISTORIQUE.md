@@ -586,3 +586,4 @@ sur l'API GitHub (lecture/écriture des JSON) et les tokens.
 - 27/11 : accueil : fin de bloc avec minuteur de précision (`arm` dans `hdFrames`).
 - 2026-11-27 : fiche chef op — l'onglet FEATURED peut être renommé (champ `featuredName`, affichage seulement : `catLabel`).
 - 2026-11-27 : un film du video club ajouté à une page pendant son encodage gardait une copie sans film ni extrait (vignette provisoire « depot ») : le site reprend maintenant ce qui manque dans bibli/library.json (`register`).
+- 2026-11-30 : stills sous le film — affichés à leur format réel (2,35 comprise), plus en 16:9 rogné ; un recadrage choisi dans l'admin garde son cadre.
