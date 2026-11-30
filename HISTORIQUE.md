@@ -588,3 +588,4 @@ sur l'API GitHub (lecture/écriture des JSON) et les tokens.
 - 2026-11-27 : un film du video club ajouté à une page pendant son encodage gardait une copie sans film ni extrait (vignette provisoire « depot ») : le site reprend maintenant ce qui manque dans bibli/library.json (`register`).
 - 2026-11-30 : stills sous le film — affichés à leur format réel (2,35 comprise), plus en 16:9 rogné ; un recadrage choisi dans l'admin garde son cadre.
 - 2026-11-30 : page d'une bande (b/) — titre de la bande en entier (plusieurs lignes) au lieu de coupé ; nom du chef op en grand : le bas du g / q / p n'est plus coupé.
+- 2026-11-30 : lecteur — le film peut être placé après des stills (`{ main: true }` dans `extras`, réglé dans l'admin) ; il ne démarre pas tout seul dans ce cas.

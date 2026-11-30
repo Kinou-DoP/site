@@ -678,3 +678,5 @@ body.spot .feed.gallery .card:hover .meta > p { max-height: 5em; opacity: 1; }
   .sc-info h3 { font-size: 26px; }
   .sc-hr { width: 60%; margin: 7vh auto; }
 }
+/* Film déplacé parmi les stills (`{ main: true }` dans extras) : même largeur que sous le titre */
+#player .pxmain { width: min(100%, 1400px, calc((100vh - 290px) * 16 / 9)); }

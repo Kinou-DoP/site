@@ -891,6 +891,8 @@
     function inZone(e) { return e.clientY >= work.getBoundingClientRect().top; }
   // Lecteur par-dessus la galerie / le feed
     var player = document.getElementById("player"), pstage = document.getElementById("pstage"), pcap = document.getElementById("pcap");
+    var pinHome = pstage.parentNode; // le film revient ici (il peut être déplacé parmi les stills : `{ main: true }` dans `extras`)
+    function homeStage() { if (pstage.parentNode !== pinHome) pinHome.insertBefore(pstage, pcap); }
     var pglass = document.getElementById("pglass"), ptitle = document.getElementById("ptitle"), pgal = document.getElementById("pgal"), plight = document.getElementById("plight");
     // Films de l'onglet affiché (ordre de la page) : flèches ‹ › du lecteur pour passer au précédent / suivant.
     var playList = [], playIdx = -1, homePlay = false;
@@ -1027,7 +1029,7 @@
       playIdx = playList.indexOf(p);
       player.classList.toggle("has-nav", playList.length > 1 && playIdx > -1);
       projvid.pause(); pauseSnips();
-      pstage.textContent = ""; pcap.textContent = "";
+      homeStage(); pstage.textContent = ""; pcap.textContent = "";
       // Fiction : l'affiche à gauche du film (à la même hauteur), les stills dessous.
       player.classList.toggle("has-poster", !!p.poster);
       // Téléphone : l'affiche en petit, à gauche des crédits (.pposter-s), plutôt qu'au-dessus du film.
@@ -1171,7 +1173,7 @@
     // Sous les credits, dans l'ordre de l'admin (p.extras) : galeries de stills et autres videos.
     // Ancien format : p.stills seul. Projet sans film : ses images (p.stills) d'abord, puis les extras.
     function blocksOf(p, src) {
-      var b = (p.extras || []).filter(function (x) { return (x.stills && x.stills.length) || x.full || x.video; });
+      var b = (p.extras || []).filter(function (x) { return (x.main && src) || (x.stills && x.stills.length) || x.full || x.video; }); // x.main : place du film de la fiche parmi les lignes de dessous (admin, Gus 30/11)
       // p.images : images d'un projet en images seulement, ajoutées par le robot GitHub de l'admin (lues sur Slate).
       var own = p.stills && p.stills.length ? p.stills : !src && p.images && p.images.length ? p.images : null;
       if (p.ihide) own = null; // images du projet masquées sur cette page (admin)
@@ -1188,11 +1190,14 @@
     }, { root: player }) : null;
     function buildStills(p, src, solo) {
       if (seen) seen.disconnect();
-      pgal.textContent = ""; if (plight.classList.contains("on")) closeStill();
+      homeStage(); pgal.textContent = ""; if (plight.classList.contains("on")) closeStill();
       var blocks = blocksOf(p, src), all = [], order = [], run = ++galRun;
       var crops = []; stillsP = { title: p.title, stills: all, crops: crops };
       // Image seule déjà en grand : pas répétée dessous, mais agrandie au clic (1re image de la visionneuse).
       if (solo && blocks[0] && blocks[0].stills && blocks[0].stills.length === 1 && blocks[0].stills[0] === solo) { all.push(solo); blocks = blocks.slice(1); }
+      // Film déplacé parmi les lignes de dessous : { main: true } ; en 1re place (ou seul) c'est la place habituelle.
+      var mi = -1; blocks.forEach(function (x, i) { if (x.main && mi < 0) mi = i; });
+      blocks = blocks.filter(function (x, i) { return !x.main || (i === mi && mi > 0 && blocks.length > 1); });
       player.classList.toggle("has-stills", blocks.length > 0);
       // Projet sans film qui commence par des stills : pas de grande image, la galerie directement sous le titre.
       player.classList.toggle("nostage", !src && !solo && p._big === undefined && !!(blocks[0] && blocks[0].stills));
@@ -1200,6 +1205,11 @@
       // les vidéos suivantes sans réglage s'y rangent aussi, jusqu'à des stills ou une vidéo qui a son propre réglage.
       var row = null;
       blocks.forEach(function (x) {
+        if (x.main) { // le film lui-même, ici (lecture à la main : il ne démarre pas tout seul en bas de page)
+          row = null; var mw = document.createElement("div"); mw.className = "pxmain"; mw.appendChild(pstage); pgal.appendChild(mw);
+          var mv = pstage.querySelector("video"); if (mv) mv.pause();
+          return;
+        }
         if (x.stills && x.stills.length) row = null;
         else if (x.cols) {
           var d = Math.min(3, Math.max(1, +x.cols.d || 1)), m = Math.min(3, Math.max(1, +x.cols.m || 1));
@@ -1717,7 +1727,7 @@
     }
     // Photo en grand, sans passer par le lecteur : la fermer revient directement à la page.
     function openPhoto(all, i, title) {
-      pgal.textContent = ""; pstage.textContent = "";
+      homeStage(); pgal.textContent = ""; pstage.textContent = "";
       stillsP = { title: title, stills: all };
       player.classList.add("on", "photo-only");
       showStill(i);
