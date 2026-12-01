@@ -588,10 +588,10 @@
       return { slug: SPOT, name: "Spotlight", hue: 30, categories: ["FEATURED"].concat(cats), clips: clips, overrides: s.overrides || {} };
     }
     // Chef op crédité sur Slate → sa page (nom comparé sans accents ni « , AFC… »).
-    function plainName(t) { return split(t).main.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim(); }
+    function plainName(t) { return split(t).main.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+[-–]\s+/g, "-").trim(); } // « Louet - Kammenos » = « Louet-Kammenos »
     function dpByName(n) {
       var k = plainName(n), d = DPS.filter(function (x) { return plainName(x.name) === k; })[0];
-      return d ? { name: d.name, slug: d.slug } : { name: n };
+      return d ? { name: d.name, slug: d.slug } : { name: String(n).replace(/\s+[-–]\s+/g, "-") };
     }
     // Ligne « DoP Nom & Nom » (spotlight) : noms en blanc cassé, liens vers la page du chef op.
     function dpLine(p, cls, fromPlayer) {
