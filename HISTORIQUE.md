@@ -590,3 +590,4 @@ sur l'API GitHub (lecture/écriture des JSON) et les tokens.
 - 2026-11-30 : page d'une bande (b/) — titre de la bande en entier (plusieurs lignes) au lieu de coupé ; nom du chef op en grand : le bas du g / q / p n'est plus coupé.
 - 2026-11-30 : lecteur — le film peut être placé après des stills (`{ main: true }` dans `extras`, réglé dans l'admin) ; il ne démarre pas tout seul dans ce cas.
 - 2026-11-30 : présentation vidéo + stills — projet en images sans film dont la vignette est recadrée (zoomThumb) : la grande image montre la vignette recadrée au lieu de la 1re image brute (`cropped` dans renderShow).
+- 2026-12-01 : présentation vidéo + stills — le recadrage des stills (▣ de l'admin) s'applique aux 6 cases (`tileCrop` : la partie gardée remplit la case 16:9) et à la grille ouverte au clic (`openShowStill` : un recadrage par image, `scrop.per`).

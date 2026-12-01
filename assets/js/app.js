@@ -1568,13 +1568,28 @@
       (p.extras || []).forEach(function (x) { (x.stills || []).forEach(function (u) { if (all.indexOf(u) < 0) all.push(u); }); });
       return all;
     }
+    // Recadrage choisi dans l'admin (« ▣ ») pour l'image u d'un projet : son groupe de stills sous le film, ou les images du projet (scrop) ; null si aucun.
+    function stillCrop(p, u) {
+      if (photosOf(p).indexOf(u) > -1 && p.scrop) { var c = cropOf(p.scrop, u); if (c) return c; }
+      var xs = p.extras || [];
+      for (var i = 0; i < xs.length; i++) if ((xs[i].stills || []).indexOf(u) > -1) { var c2 = cropOf(xs[i].crop, u); if (c2) return c2; }
+      return null;
+    }
+    // Case de la présentation vidéo + stills (cadre fixe 16:9) : la partie gardée par le recadrage la remplit (jamais ce qui a été recadré dehors) ; cadre plus large ou plus haut : rogné au centre.
+    function tileCrop(b, c) {
+      if (!c || !(c.w > 0 && c.h > 0)) return;
+      var T = 16 / 9, w = c.w, h = c.h, l = c.l, t = c.t;
+      if (c.ar > T) { var w2 = w * T / c.ar; l += (w - w2) / 2; w = w2; } else if (c.ar < T) { var h2 = h * c.ar / T; t += (h - h2) / 2; h = h2; }
+      b.style.backgroundSize = 100 / w + "% " + 100 / h + "%"; b.style.backgroundPosition = (w < 1 ? l / (1 - w) * 100 : 0) + "% " + (h < 1 ? t / (1 - h) * 100 : 0) + "%";
+    }
     function hasFilm(p) { return !!(p.full || (p.video && !p.nosnip)); }
     function openShowStill(p, i) {
       var all = galleryOf(p);
       // Sous la galerie : le film du projet, puis les autres vidéos ajoutées sous le film dans l'admin (dans leur ordre).
       var vids = (hasFilm(p) ? [{ full: p.full, video: p.nosnip ? "" : p.video, img: p.img }] : [])
         .concat((p.extras || []).filter(function (x) { return !x.stills && (x.full || x.video); }));
-      var q = Object.assign({}, p, { full: "", video: "", nosnip: true, img: all[i], stills: all, images: null, extras: vids, poster: null, _big: i });
+      var per = {}; all.forEach(function (u) { var c = stillCrop(p, u); if (c) per[u] = c; }); // chaque image garde son recadrage, même réunies dans une seule grille
+      var q = Object.assign({}, p, { full: "", video: "", nosnip: true, img: all[i], stills: all, images: null, extras: vids, poster: null, _big: i, scrop: Object.keys(per).length ? { per: per } : null });
       openPlayer(q, false, [q]);
     }
     // Téléphone et ordinateur : l'extrait de la grande vidéo démarre 1,5 s après son arrivée à l'écran, en long fondu (on voit
@@ -1641,7 +1656,7 @@
           if (film) big.insertAdjacentHTML("beforeend", '<svg class="sc-play" viewBox="0 0 24 28" aria-hidden="true"><path d="M2 2 L22 14 L2 26 Z"/></svg>');
         } else {
           big = document.createElement("button"); big.className = "sc-big sc-img"; big.setAttribute("aria-label", p.title);
-          loadImg(thumb(all[0], FW), function (u) { big.style.backgroundImage = 'url("' + u + '")'; });
+          loadImg(thumb(all[0], FW), function (u) { big.style.backgroundImage = 'url("' + u + '")'; }); tileCrop(big, stillCrop(p, all[0]));
           big.addEventListener("click", function () { openShowStill(p, 0); });
           big.addEventListener("mouseenter", function () { showProj({ img: all[0] }); });
           big.addEventListener("mouseleave", function () { document.body.classList.remove("proj-on"); });
@@ -1655,6 +1670,7 @@
         small.forEach(function (u, k) {
           var b = document.createElement("button"); b.className = "sc-s s" + k; b.setAttribute("aria-label", p.title + " — image " + (k + 1));
           loadImg(thumb(u, GW), function (v) { b.style.backgroundImage = 'url("' + v + '")'; });
+          tileCrop(b, stillCrop(p, u));
           b.addEventListener("click", function () { openShowStill(p, all.indexOf(u)); });
           b.addEventListener("mouseenter", function () { showProj({ img: u }); }); // fond flou : l'image survolée
           b.addEventListener("mouseleave", function () { document.body.classList.remove("proj-on"); });
