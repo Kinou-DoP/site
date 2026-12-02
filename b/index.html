@@ -581,6 +581,12 @@
     while (used[f.toLowerCase()]) f = n + " (" + (k++) + ")" + e;
     used[f.toLowerCase()] = 1; return f;
   }
+  // Fichier à zipper. Images : d'abord directement (les images de Slate acceptent la lecture depuis n'importe quelle page, et ça évite le relais du site : CloudFront refuse parfois
+  // ses demandes), puis par le relais du site. Vidéos : par le relais (seul moyen d'avoir l'autorisation de lecture).
+  async function fetchFile(it) {
+    if (it.ext) { try { var d = await fetch(it.full); if (d.ok) return d; } catch (e) {} }
+    return fetch(FN + "/api/media?u=" + encodeURIComponent(it.full));
+  }
   function zipAll(l, title, btn) {
     var big = 0xFFFFFFFF, zipName = fileName(title || "kinou", {}).replace(/\.mp4$/, ".zip");
     var fsPick = window.showSaveFilePicker ? showSaveFilePicker({ suggestedName: zipName, types: [{ description: "Zip", accept: { "application/zip": [".zip"] } }] }) : null;
@@ -595,7 +601,7 @@
       for (var i = 0; i < l.length; i++) {
         var it = l[i], name = new TextEncoder().encode(fileName(it.title, used, it.ext));
         say("Downloading " + (i + 1) + " / " + l.length + " — " + (it.title || ""), i / l.length);
-        var r = await fetch(FN + "/api/media?u=" + encodeURIComponent(it.full));
+        var r = await fetchFile(it);
         if (!r.ok) { if (it.ext) { skipped++; continue; } throw new Error("video " + (i + 1) + " : " + r.status); } // une image introuvable ne fait pas échouer tout le zip
         var size = +r.headers.get("content-length") || 0, off = pos, z64 = size >= big || off >= big;
         if (!writer && pos + size > 1.5e9) throw { tooBig: true };
@@ -625,15 +631,16 @@
       }
       var eo = bin(22); eo.w32(0x06054b50).w16(0).w16(0).w16(Math.min(cd.length, 0xFFFF)).w16(Math.min(cd.length, 0xFFFF)).w32(Math.min(cdSize, big)).w32(Math.min(cdOff, big)).w16(0);
       await put(eo.u);
+      if (!cd.length) throw new Error("no file could be read"); // rien lu : on n'enregistre pas de zip vide
       if (writer) await writer.close();
       else { var a = el("a", { href: URL.createObjectURL(new Blob(parts, { type: "application/zip" })), download: zipName }); document.body.appendChild(a); a.click(); a.remove(); parts = []; }
-      if (!cd.length) throw new Error("no file could be read");
       say("Done — " + cd.length + (l[0] && l[0].ext ? " images" : " films") + " in " + zipName + (skipped ? " (" + skipped + " not found)" : ""), 1);
       btn.disabled = false; setTimeout(function () { box.remove(); }, 6000);
     }).catch(function (e) {
       btn.disabled = false; parts = [];
       if (writer) try { writer.abort(); } catch (x) {}
       if (e && e.name === "AbortError") { box.remove(); return; } // fenêtre « Enregistrer sous » fermée
+      if (l[0] && l[0].ext) { document.body.appendChild(box); say("The images could not be downloaded (" + (e && e.message || e) + "). Try again in a moment."); setTimeout(function () { box.remove(); }, 9000); return; } // images : pas de 90 téléchargements un par un
       if (e && e.tooBig) return dlEach(l, box, say); // trop lourd pour la mémoire de ce navigateur : un fichier après l'autre
       document.body.appendChild(box); say("The zip could not be made (" + (e && e.message || e) + "). Downloading the films one by one…"); setTimeout(function () { dlEach(l, box, say); }, 1500);
     });
