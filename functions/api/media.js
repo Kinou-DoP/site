@@ -28,7 +28,8 @@ export async function onRequest({ request }) {
   const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Range", "Access-Control-Expose-Headers": "Content-Length, Content-Range, Accept-Ranges" };
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
   if (!OK.test(u) && !OWN.test(u) && !ENC.test(u) && !IMG.test(u)) return new Response("adresse refusée", { status: 400, headers: cors });
-  const h = {}, range = request.headers.get("Range");
+  // Un User-Agent est obligatoire : le pare-feu d'Amazon (AWS WAF, règle « aucun agent utilisateur ») bloquait toutes les demandes du relais, qui n'en envoyait pas (403 « Request blocked », constaté le 02/12 dans l'onglet Sécurité de CloudFront).
+  const h = { "User-Agent": "KinouRelay/1.0 (+https://kinou.fr)" }, range = request.headers.get("Range");
   if (range) h.Range = range;
   const opts = { headers: h, method: request.method === "HEAD" ? "HEAD" : "GET" };
   let r = null;
