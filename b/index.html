@@ -328,6 +328,8 @@
     var base = (it.title || "images").trim();
     return us.map(function (u, k) {
       var key = slateKey(u), cand = key ? [OURS + key.split("/").map(encodeURIComponent).join("/"), ourCopy(u), u].filter(Boolean) : [u];
+      var om = /^(.*\/depot\/[a-z0-9]+\/[\w-]+?)_o-([a-z0-9]{2,5})\.webp$/i.exec(u); // image importée : l'original est gardé à côté (001_o-jpg.webp → 001.jpg)
+      if (om) cand = [om[1] + "." + om[2], u];
       return { title: base + (us.length > 1 ? " " + String(k + 1).padStart(String(us.length).length, "0") : ""), full: cand[0], cand: cand, ext: fext(cand[0], ".webp") };
     });
   }

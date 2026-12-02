@@ -69,7 +69,7 @@ export async function onRequest({ request, env }) {
       return json({ key, uploadId: tag(t, "UploadId") });
     }
     if (b.op === "img") {
-      if (!KEY.test(b.key || "") || !/\.(webp|jpe?g|png)$/i.test(b.key)) return json({ error: "image refusée" }, 400);
+      if (!KEY.test(b.key || "") || !/\.(webp|jpe?g|png|gif|tiff?|heic|heif|bmp|avif)$/i.test(b.key)) return json({ error: "image refusée" }, 400);
       return json({ url: await presign("PUT", b.key, {}, 900) });
     }
     if (!KEY.test(b.key || "") || !b.uploadId) return json({ error: "envoi inconnu" }, 400);
