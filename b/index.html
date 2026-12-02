@@ -594,10 +594,11 @@
       return "https://d3toxii6rvamjf.cloudfront.net/thumbs/" + p[1].split("/").map(encodeURIComponent).join("/") + "-1600.webp";
     } catch (e) { return ""; }
   }
+  function noCache(u) { return u + (u.indexOf("?") < 0 ? "?cors" : "&cors"); } // même fichier (CloudFront ignore l'option) mais pas la même copie dans le navigateur
   async function fetchFile(it) {
     if (it.ext) {
       var own = ownCors === false ? "" : ourCopy(it.full);
-      if (own) { try { var o = await fetch(own); if (o.ok) { ownCors = true; return o; } } catch (e) { if (ownCors === null) ownCors = false; } }
+      if (own) { try { var o = await fetch(noCache(own)); if (o.ok) { ownCors = true; return o; } } catch (e) { if (ownCors === null) ownCors = false; } }
       try { var d = await fetch(it.full); if (d.ok) return d; } catch (e) {}
     }
     return fetch(FN + "/api/media?u=" + encodeURIComponent(it.full));
