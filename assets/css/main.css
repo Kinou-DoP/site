@@ -127,11 +127,11 @@ body.closing li a { transition: opacity .3s .7s; }
 .name .tags { display: block;  margin-top: 10px; font-size: 15px; font-weight: 600; letter-spacing: .08em; line-height: 1; opacity: .7; }
 .show { opacity: 1; transform: none; }
 .caption h2 { margin: 0 0 6px; font-size: 22px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; }
-.caption h2.big { font-size: 34px; letter-spacing: -0.03em; margin-bottom: 4px; }
+/* titre : même taille pour tous les projets (le morceau d'un clip est dessous, en 17 px) */
 .song { margin: 0 0 12px; font-size: 17px; font-weight: 400; line-height: 1.3; color: rgba(255,252,235,.85); }
 .song:empty { display: none; }
 .caption p { margin: 0; white-space: pre-line; font-size: 11px; line-height: 1.7; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: rgba(255,252,235,.5); }
-.caption p::first-line { font-size: 15px; font-weight: 400; letter-spacing: 0; text-transform: none; color: rgba(255,252,235,.85); }
+.caption p .cl { display: block; } .caption p .cl.l1 { font-size: 15px; font-weight: 400; letter-spacing: 0; text-transform: none; color: rgba(255,252,235,.85); } /* même mise en forme pour tous les projets */
 
 .bars { position: fixed; z-index: 5; left: 32px; right: 32px; bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); display: flex; gap: 6px; }
 .bars button { flex: 1; height: 22px; padding: 0; border: 0; background: none; cursor: pointer; position: relative; }
@@ -140,7 +140,7 @@ body.closing li a { transition: opacity .3s .7s; }
 
 @media (max-width: 700px) {
   .info { left: 24px; right: 24px; flex-direction: column-reverse; align-items: flex-start; gap: 14px; }
-  .caption { max-width: 100%; } .caption h2.big { font-size: 28px; }
+  .caption { max-width: 100%; }
   .name { text-align: left; font-size: clamp(24px, 7.5vw, 40px); }
   .bars { left: 24px; right: 24px; }
 }

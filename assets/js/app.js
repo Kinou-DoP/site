@@ -142,6 +142,12 @@
     var wrap = document.getElementById("slides"), bars = document.getElementById("bars");
     var cap = document.getElementById("caption"), film = document.getElementById("film"),
         legend = document.getElementById("legend"), name = document.getElementById("name");
+    // Crédits de l'accueil : une ligne = un élément, toutes de la même façon d'un projet à l'autre (1re ligne = réalisateur en 15 px, les suivantes en petites capitales) ;
+    // avant, c'était la « première ligne visible » du texte : un nom long qui passait sur deux lignes changeait la mise en forme d'un projet à l'autre (Gus 02/12).
+    function setLegend(t) {
+      legend.textContent = "";
+      String(t || "").split("\n").map(function (x) { return x.trim(); }).filter(Boolean).forEach(function (l, i) { var s = document.createElement("span"); s.className = "cl" + (i ? "" : " l1"); s.textContent = l; legend.appendChild(s); });
+    }
     var slides = [], buttons = [], cur = -1, timer = null, active = true;
 
     PROJECTS.forEach(function (p, i) {
@@ -268,7 +274,7 @@
 
       cap.classList.remove("show"); name.classList.remove("show");
       setTimeout(function () {
-        film.textContent = p.film; film.className = p.song ? "big" : ""; document.getElementById("song").textContent = p.song || ""; legend.textContent = p.legend;
+        film.textContent = p.film; film.className = ""; document.getElementById("song").textContent = p.song || ""; setLegend(p.legend);
         // Un lien par chef op (plusieurs chefs op sur un même projet : « Nom & Nom »).
         name.textContent = ""; name.classList.toggle("multi", p.dps.length > 1);
         var ns = document.createElement("span"); ns.className = "ns"; name.appendChild(ns);
@@ -400,7 +406,8 @@
       // Passage HD en cours [début, fin] en secondes (fond de la page contact : le même passage, en boucle).
       segment: function () { var v = slides[cur].querySelector("video"); return v && v._hd ? (v._parts ? [v._parts[0].s, v._parts[0].s + v._parts[0].d] : [v._start, v._start + DURATION / 1000]) : null; },
       videoEl: function () { return slides[cur].querySelector("video"); },
-      current: function () { return PROJECTS[cur]; }
+      current: function () { return PROJECTS[cur]; },
+      relegend: function () { setLegend(PROJECTS[cur].legend); } // crédits liés au reste du site (chargés après l'arrivée)
     };
     go(Math.floor(Math.random() * PROJECTS.length)); // on arrive sur un film au hasard, puis l'ordre de la bande
   }
@@ -2134,7 +2141,32 @@
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && drawer.classList.contains("on")) { e.stopImmediatePropagation(); menu(false); } }, true);
     // Liens de l'en-tete pas encore actifs (fiction, press).
     document.querySelectorAll("[data-soon]").forEach(function (a) { a.addEventListener("click", function (e) { e.preventDefault(); }); });
-    window.Site = { prefetch: warmThumbs, playHome: playHome, fromHome: function (p, a) { openView({ text: a.dataset.name, slug: a.dataset.slug, from: "home", rect: homeNameRect(a), film: p }); } };
+    // Crédits de l'accueil liés au reste du site (Gus 02/12) : une fois les pages des chefs op chargées, la légende d'une slide devient celle du MÊME film (même id Slate) sur la page du chef op :
+    // réalisateur, production et toutes les autres lignes de crédits (autres chefs op, cadreur, rôles…) telles que le video club et la fiche les écrivent. Sauf si la légende a été écrite
+    // à la main sur l'accueil (admin : `legendOwn`). Les chefs op de la slide ne sont pas répétés (leur nom est déjà affiché à côté).
+    var DOPL = /^(?:co-)?dop\.?\s+/i, CREDS = /\s*&\s*|\s*,\s*(?![A-Z]{2,5}\b)/;
+    function linkedLegend(p) {
+      if (p.legendOwn || !p.slate) return null;
+      var own = (p.dps || []).map(function (d) { return plainName(d.name); }), lines = null;
+      (p.dps || []).concat([{ slug: FIC }, { slug: SPOT }]).forEach(function (d) {
+        if (lines || !d || !WORK[d.slug]) return;
+        var c = WORK[d.slug].filter(function (x) { return x.slate && String(x.slate) === String(p.slate); })[0];
+        if (c && c.sub) lines = String(c.sub).split("\n").map(function (x) { return x.trim(); }).filter(Boolean);
+      });
+      if (!lines) return null;
+      lines = lines.filter(function (l) { if (!DOPL.test(l)) return true; return !l.replace(DOPL, "").split(CREDS).every(function (n) { return own.indexOf(plainName(n)) > -1; }); });
+      return lines.length ? lines.join("\n") : null;
+    }
+    function linkHome(slides) { setTimeout(function () { linkHome2(slides); }, 2500); } // après l'arrivée de la page : ne ralentit pas l'accueil
+    function linkHome2(slides) {
+      var need = []; slides.forEach(function (sl) { (sl.dps || []).forEach(function (d) { if (d && d.slug) need.push(loadDP(d.slug).catch(function () {})); }); });
+      need.push(loadDP(FIC).catch(function () {}), loadDP(SPOT).catch(function () {}));
+      Promise.all(need).then(function () {
+        slides.forEach(function (sl) { var l = linkedLegend(sl); if (l) sl.legend = l; });
+        var cp = window.HomeAPI && HomeAPI.current && HomeAPI.current(); if (cp && cp.legend && window.HomeAPI.relegend) HomeAPI.relegend();
+      });
+    }
+    window.Site = { prefetch: warmThumbs, playHome: playHome, linkHome: linkHome, fromHome: function (p, a) { openView({ text: a.dataset.name, slug: a.dataset.slug, from: "home", rect: homeNameRect(a), film: p }); } };
     document.querySelector(".logo").setAttribute("href", pageURL(""));
     document.querySelector(".nav-btn").setAttribute("href", pageURL(LIST));
     document.querySelector(".logo").addEventListener("click", function (e) {
@@ -2230,5 +2262,6 @@
     var slides = r[0].slides.map(function (p) { if (!p.dps) p.dps = [{ name: p.dp, slug: p.slug }]; p.dps.forEach(function (d) { if (off[d.slug]) delete d.slug; }); return p; });
     initHome(slides, r[0].duration);
     initSite(dps, slides, hid);
+    if (window.Site && Site.linkHome) Site.linkHome(slides);
   }).catch(function (e) { undeep(); console.error("kinou : chargement des donnees impossible", e); });
 })();
