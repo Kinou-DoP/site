@@ -313,17 +313,23 @@
   function dtitle(it) { // pas de « | » si le titre est vide ou identique au client (Ubisoft | Ubisoft → Ubisoft)
     var t = it.title || ""; if (!it.client) return t; var n = function (x) { return String(x).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, ""); };
     return !n(t) || n(t) === n(it.client) ? it.client : it.client + " | " + t; }
-  function dlURL(it) { return FN + "/api/media?u=" + encodeURIComponent(it.full) + "&dl=" + encodeURIComponent((it.title || "kinou").trim() + (it.ext || "")); }
+  // Téléchargements = fichiers ORIGINAUX, pas les versions compressées du site (Gus 02/12) : film → `orig` (fichier d'origine : master d'un film envoyé, original de Slate chez nous ; la version web
+  // seulement en secours si l'original manque), image → l'original chez nous (même chemin que chez Slate), puis la vignette 1600 px, puis Slate.
+  function fext(u, d) { var m = /\.([a-z0-9]{2,4})$/i.exec(String(u || "").split("?")[0]); return m ? "." + m[1].toLowerCase() : d; }
+  function dlURL(it) { var u = it.orig || it.full; return FN + "/api/media?u=" + encodeURIComponent(u) + "&dl=" + encodeURIComponent((it.title || "kinou").trim() + (it.ext || it.vext || (it.orig ? fext(it.orig, ".mp4") : ""))); }
   // Projet en images (Gus 02/12) : téléchargement des images du projet (une seule : directement ; plusieurs : un zip), même bouton « Download » que pour un film.
   // « Download all » : les films ET les images des projets en images (avant, les projets en images étaient oubliés dans le zip d'une bande mixte).
   function dlFiles(films) {
-    var l = []; films.forEach(function (it) { if (it.full) l.push(it); else if (!it.video) stillFiles(it).forEach(function (x) { l.push(x); }); });
+    var l = []; films.forEach(function (it) { if (it.full) l.push(it.orig ? { title: it.title, full: it.orig, alt: [it.full], vext: fext(it.orig, ".mp4") } : it); else if (!it.video) stillFiles(it).forEach(function (x) { l.push(x); }); });
     return l;
   }
   function stillFiles(it) {
     var us = (it.images || []).slice(); (it.extras || []).forEach(function (x) { if (x && !x.self && x.stills && !(x.hide && x.hide.indexOf("band") > -1)) x.stills.forEach(function (u) { if (us.indexOf(u) < 0) us.push(u); }); });
     var base = (it.title || "images").trim();
-    return us.map(function (u, k) { var m = /\.(jpe?g|png|webp|gif)(?:$|\?)/i.exec(u); return { title: base + (us.length > 1 ? " " + String(k + 1).padStart(String(us.length).length, "0") : ""), full: u, ext: m ? "." + m[1].toLowerCase() : ".jpg" }; });
+    return us.map(function (u, k) {
+      var key = slateKey(u), cand = key ? [OURS + key.split("/").map(encodeURIComponent).join("/"), ourCopy(u), u].filter(Boolean) : [u];
+      return { title: base + (us.length > 1 ? " " + String(k + 1).padStart(String(us.length).length, "0") : ""), full: cand[0], cand: cand, ext: fext(cand[0], ".webp") };
+    });
   }
 
   var DPS = []; // chefs op du site (liens du lecteur)
@@ -592,22 +598,28 @@
   // Notre copie d'une image de Slate (vignette 1600 px sur notre CloudFront, même chemin que l'original) : essayée en premier ; tant que notre CloudFront n'autorise pas la lecture
   // depuis le navigateur (CORS), l'essai échoue une fois puis on passe directement à la suite.
   var ownCors = null;
-  function ourCopy(u) {
+  var OURS = "https://d3toxii6rvamjf.cloudfront.net/";
+  // Chemin de l'original (kinou/production/…) encodé dans une adresse d'image de Slate : il existe au même chemin chez nous.
+  function slateKey(u) {
     try {
       var m = /^https:\/\/images\.slatecdn\.net\/[^\/]+\/(?:[a-z]+:[^\/]+\/)*([\w\/.%~=+-]+)$/i.exec(u); if (!m) return "";
       var b = m[1].replace(/\.[a-z0-9]+$/i, "").replace(/\//g, "").replace(/-/g, "+").replace(/_/g, "/"); b += "=".repeat((4 - b.length % 4) % 4);
-      var p = /(kinou\/production\/.+)\.[a-z0-9]+$/i.exec(decodeURIComponent(new URL(atob(b)).pathname)); if (!p) return "";
-      return "https://d3toxii6rvamjf.cloudfront.net/thumbs/" + p[1].split("/").map(encodeURIComponent).join("/") + "-1600.webp";
+      var p = /(kinou\/production\/.+)$/i.exec(decodeURIComponent(new URL(atob(b)).pathname)); return p ? p[1] : "";
     } catch (e) { return ""; }
   }
-  function noCache(u) { return u + (u.indexOf("?") < 0 ? "?cors" : "&cors"); } // même fichier (CloudFront ignore l'option) mais pas la même copie dans le navigateur
+  function ourCopy(u) { var k = slateKey(u); return k ? OURS + "thumbs/" + k.replace(/\.[a-z0-9]+$/i, "").split("/").map(encodeURIComponent).join("/") + "-1600.webp" : ""; }
   async function fetchFile(it) {
-    if (it.ext) {
-      var own = ownCors === false ? "" : ourCopy(it.full);
-      if (own) { try { var o = await fetch(noCache(own)); if (o.ok) { ownCors = true; return o; } } catch (e) { if (ownCors === null) ownCors = false; } }
-      try { var d = await fetch(it.full); if (d.ok) return d; } catch (e) {}
+    if (it.cand) { // image : l'original chez nous d'abord, puis la vignette 1600 px, puis Slate ; chaque adresse directement (CORS), puis par le relais du site
+      for (var c = 0; c < it.cand.length; c++) {
+        var u = it.cand[c];
+        try { var d = await fetch(noCache(u)); if (d.ok) { it.ext = fext(u, it.ext); return d; } } catch (e) {}
+        try { var r2 = await fetch(FN + "/api/media?u=" + encodeURIComponent(u)); if (r2.ok) { it.ext = fext(u, it.ext); return r2; } } catch (e) {}
+      }
+      return new Response(null, { status: 404 });
     }
-    return fetch(FN + "/api/media?u=" + encodeURIComponent(it.full));
+    var r = await fetch(FN + "/api/media?u=" + encodeURIComponent(it.full)); // film : l'original par le relais du site (secours : la version web)
+    if (!r.ok && it.alt && it.alt[0]) { r = await fetch(FN + "/api/media?u=" + encodeURIComponent(it.alt[0])); if (r.ok) it.vext = ".mp4"; }
+    return r;
   }
   function zipAll(l, title, btn) {
     var big = 0xFFFFFFFF, zipName = fileName(title || "kinou", {}).replace(/\.mp4$/, ".zip");
@@ -621,9 +633,9 @@
     return (fsPick || Promise.resolve(null)).then(function (h) { return h ? h.createWritable() : null; }).then(async function (w) {
       writer = w; btn.disabled = true; document.body.appendChild(box);
       for (var i = 0; i < l.length; i++) {
-        var it = l[i], name = new TextEncoder().encode(fileName(it.title, used, it.ext));
+        var it = l[i];
         say("Downloading " + (i + 1) + " / " + l.length + " — " + (it.title || ""), i / l.length);
-        var r = await fetchFile(it);
+        var r = await fetchFile(it), name = new TextEncoder().encode(fileName(it.title, used, it.ext || it.vext));
         if (!r.ok) { if (it.ext) { skipped++; continue; } throw new Error("video " + (i + 1) + " : " + r.status); } // une image introuvable ne fait pas échouer tout le zip
         var size = +r.headers.get("content-length") || 0, off = pos, z64 = size >= big || off >= big;
         if (!writer && pos + size > 1.5e9) throw { tooBig: true };

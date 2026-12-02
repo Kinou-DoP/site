@@ -4,7 +4,9 @@
 // Seules les vidéos de notre CloudFront Slate sont acceptées (pas un relais ouvert). Les demandes partielles (Range) sont transmises.
 // Depuis le 25/11, tous les fichiers de Slate sont copiés sur NOTRE CloudFront (Amazon), au même chemin : la vidéo est lue chez
 // nous d'abord, chez Slate seulement si elle n'y est pas (film ajouté sur Slate depuis la copie). Notre adresse est acceptée aussi.
-const OK = /^https:\/\/(d1ko11x0ybxl0h|d3toxii6rvamjf)\.cloudfront\.net\/kinou\/production\/[\w\/.%-]+\.(mp4|mov|m4v)$/i;
+const OK = /^https:\/\/(d1ko11x0ybxl0h|d3toxii6rvamjf)\.cloudfront\.net\/kinou\/production\/[\w\/.%()~ -]+$/i; // films, images et ORIGINAUX de Slate (tout fichier sous kinou/production/ : chez nous d'abord, puis Slate)
+// Masters des films envoyés depuis l'ordinateur (depot/<id>/<nom>) : les originaux, chez nous seulement.
+const DEPOT = /^https:\/\/d3toxii6rvamjf\.cloudfront\.net\/depot\/[a-z0-9]+\/[\w.%()~ -]+$/i;
 // Films envoyés depuis l'ordinateur et encodés par le robot du video club (Gus 26/11) : chez nous seulement (nous/<id>/…).
 const ENC = /^https:\/\/d3toxii6rvamjf\.cloudfront\.net\/nous\/[a-z0-9]{6,32}\/[\w.-]+\.mp4$/;
 const SLATE = "https://d1ko11x0ybxl0h.cloudfront.net/", NOUS = "https://d3toxii6rvamjf.cloudfront.net/";
@@ -27,7 +29,7 @@ export async function onRequest({ request }) {
   const q = new URL(request.url).searchParams, u = q.get("u") || "", dl = q.get("dl");
   const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Range", "Access-Control-Expose-Headers": "Content-Length, Content-Range, Accept-Ranges" };
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
-  if (!OK.test(u) && !OWN.test(u) && !ENC.test(u) && !IMG.test(u)) return new Response("adresse refusée", { status: 400, headers: cors });
+  if (!OK.test(u) && !OWN.test(u) && !ENC.test(u) && !IMG.test(u) && !DEPOT.test(u)) return new Response("adresse refusée", { status: 400, headers: cors });
   // Un User-Agent est obligatoire : le pare-feu d'Amazon (AWS WAF, règle « aucun agent utilisateur ») bloquait toutes les demandes du relais, qui n'en envoyait pas (403 « Request blocked », constaté le 02/12 dans l'onglet Sécurité de CloudFront).
   const h = { "User-Agent": "KinouRelay/1.0 (+https://kinou.fr)" }, range = request.headers.get("Range");
   if (range) h.Range = range;
