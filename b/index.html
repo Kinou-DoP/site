@@ -587,7 +587,7 @@
     var box = document.querySelector(".dlmsg") || el("div", { class: "dlmsg" }), txt = el("div"), bar = el("div", { class: "bar" }, [el("i")]);
     box.textContent = ""; box.appendChild(txt); box.appendChild(bar);
     function say(t, p) { txt.textContent = t; if (p !== undefined) bar.firstChild.style.width = Math.round(p * 100) + "%"; }
-    var parts = [], writer = null, pos = 0, cd = [], used = {}, now = new Date();
+    var parts = [], writer = null, pos = 0, cd = [], used = {}, now = new Date(), skipped = 0;
     var dt = ((now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1)), dd = (((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate());
     function put(x) { pos += x.size !== undefined && !(x instanceof Uint8Array) ? x.size : x.length; return writer ? writer.write(x) : (parts.push(x), Promise.resolve()); }
     return (fsPick || Promise.resolve(null)).then(function (h) { return h ? h.createWritable() : null; }).then(async function (w) {
@@ -596,7 +596,7 @@
         var it = l[i], name = new TextEncoder().encode(fileName(it.title, used, it.ext));
         say("Downloading " + (i + 1) + " / " + l.length + " — " + (it.title || ""), i / l.length);
         var r = await fetch(FN + "/api/media?u=" + encodeURIComponent(it.full));
-        if (!r.ok) throw new Error("video " + (i + 1) + " : " + r.status);
+        if (!r.ok) { if (it.ext) { skipped++; continue; } throw new Error("video " + (i + 1) + " : " + r.status); } // une image introuvable ne fait pas échouer tout le zip
         var size = +r.headers.get("content-length") || 0, off = pos, z64 = size >= big || off >= big;
         if (!writer && pos + size > 1.5e9) throw { tooBig: true };
         var lh = bin(30 + name.length + (z64 ? 20 : 0));
@@ -627,7 +627,8 @@
       await put(eo.u);
       if (writer) await writer.close();
       else { var a = el("a", { href: URL.createObjectURL(new Blob(parts, { type: "application/zip" })), download: zipName }); document.body.appendChild(a); a.click(); a.remove(); parts = []; }
-      say("Done — " + l.length + (l[0] && l[0].ext ? " images" : " films") + " in " + zipName, 1);
+      if (!cd.length) throw new Error("no file could be read");
+      say("Done — " + cd.length + (l[0] && l[0].ext ? " images" : " films") + " in " + zipName + (skipped ? " (" + skipped + " not found)" : ""), 1);
       btn.disabled = false; setTimeout(function () { box.remove(); }, 6000);
     }).catch(function (e) {
       btn.disabled = false; parts = [];

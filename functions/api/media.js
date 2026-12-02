@@ -12,7 +12,17 @@ const SLATE = "https://d1ko11x0ybxl0h.cloudfront.net/", NOUS = "https://d3toxii6
 // type de fichier ; relus ici en video/mp4 pour que tous les navigateurs les jouent.
 const OWN = /^https:\/\/raw\.githubusercontent\.com\/Kinou-DoP\/admin\/main\/data\/bibli\/vid\/[\w-]+\.mp4$/;
 // Images des projets en images (téléchargement d'une bande, Gus 02/12) : chez nous (CloudFront, images du video club) et chez Slate (images de la page d'un projet).
-const IMG = /^https:\/\/(?:(?:d3toxii6rvamjf|d1ko11x0ybxl0h)\.cloudfront\.net\/[\w\/.%~-]+\.(?:jpe?g|png|webp|gif)|images\.slatecdn\.net\/[\w\/.%~=+-]+|raw\.githubusercontent\.com\/Kinou-DoP\/admin\/main\/data\/(?:bibli\/img|dps\/img)\/[\w\/.-]+\.(?:jpe?g|png|webp))$/i;
+const IMG = /^https:\/\/(?:(?:d3toxii6rvamjf|d1ko11x0ybxl0h)\.cloudfront\.net\/[\w\/.%~-]+\.(?:jpe?g|png|webp|gif)|images\.slatecdn\.net\/[\w\/.%~=+:-]+|raw\.githubusercontent\.com\/Kinou-DoP\/admin\/main\/data\/(?:bibli\/img|dps\/img)\/[\w\/.-]+\.(?:jpe?g|png|webp))$/i;
+// Image de Slate (adresse images.slatecdn.net/<signature>/w:1440/q:100/<chemin de l'original en base64>.webp) : sa copie chez nous (vignette 1600 px, même chemin que l'original), lue d'abord ;
+// Slate seulement si elle n'y est pas. Les adresses de Slate contiennent « : » (w:1440) : c'était la cause des téléchargements refusés (400) d'un projet en images.
+function ourSlateImage(u) {
+  try {
+    const m = /^https:\/\/images\.slatecdn\.net\/[^\/]+\/(?:[a-z]+:[^\/]+\/)*([\w\/.%~=+-]+)$/i.exec(u); if (!m) return null;
+    let b = m[1].replace(/\.[a-z0-9]+$/i, "").replace(/\//g, "").replace(/-/g, "+").replace(/_/g, "/"); b += "=".repeat((4 - b.length % 4) % 4);
+    const raw = atob(b), p = /(kinou\/production\/.+)\.[a-z0-9]+$/i.exec(decodeURIComponent(new URL(raw).pathname)); if (!p) return null;
+    return NOUS + "thumbs/" + p[1].split("/").map(encodeURIComponent).join("/") + "-1600.webp";
+  } catch (e) { return null; }
+}
 export async function onRequest({ request }) {
   const q = new URL(request.url).searchParams, u = q.get("u") || "", dl = q.get("dl");
   const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Range", "Access-Control-Expose-Headers": "Content-Length, Content-Range, Accept-Ranges" };
@@ -26,6 +36,9 @@ export async function onRequest({ request }) {
     const chemin = u.replace(SLATE, "").replace(NOUS, "");
     try { r = await fetch(NOUS + chemin, opts); } catch (e) { r = null; }
     if (!r || !r.ok) r = await fetch(SLATE + chemin, opts);
+  } else if (/^https:\/\/images\.slatecdn\.net\//i.test(u)) { // image de Slate : notre copie d'abord
+    const own = ourSlateImage(u); try { r = own ? await fetch(own, opts) : null; } catch (e) { r = null; }
+    if (!r || !r.ok) r = await fetch(u, opts);
   } else r = await fetch(u, opts);
   const out = new Headers(cors);
   ["content-type", "content-length", "content-range", "accept-ranges", "etag", "last-modified"].forEach(function (k) { const v = r.headers.get(k); if (v) out.set(k, v); });
