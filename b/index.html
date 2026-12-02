@@ -312,7 +312,13 @@
   function dtitle(it) { // pas de « | » si le titre est vide ou identique au client (Ubisoft | Ubisoft → Ubisoft)
     var t = it.title || ""; if (!it.client) return t; var n = function (x) { return String(x).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, ""); };
     return !n(t) || n(t) === n(it.client) ? it.client : it.client + " | " + t; }
-  function dlURL(it) { return FN + "/api/media?u=" + encodeURIComponent(it.full) + "&dl=" + encodeURIComponent((it.title || "kinou").trim()); }
+  function dlURL(it) { return FN + "/api/media?u=" + encodeURIComponent(it.full) + "&dl=" + encodeURIComponent((it.title || "kinou").trim() + (it.ext || "")); }
+  // Projet en images (Gus 02/12) : téléchargement des images du projet (une seule : directement ; plusieurs : un zip), même bouton « Download » que pour un film.
+  function stillFiles(it) {
+    var us = (it.images || []).slice(); (it.extras || []).forEach(function (x) { if (x && !x.self && x.stills && !(x.hide && x.hide.indexOf("band") > -1)) x.stills.forEach(function (u) { if (us.indexOf(u) < 0) us.push(u); }); });
+    var base = (it.title || "images").trim();
+    return us.map(function (u, k) { var m = /\.(jpe?g|png|webp|gif)(?:$|\?)/i.exec(u); return { title: base + (us.length > 1 ? " " + String(k + 1).padStart(String(us.length).length, "0") : ""), full: u, ext: m ? "." + m[1].toLowerCase() : ".jpg" }; });
+  }
 
   var DPS = []; // chefs op du site (liens du lecteur)
   function ctxDps() { return DPS; }
@@ -570,9 +576,9 @@
   var CRC_T = (function () { var t = new Uint32Array(256); for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
   function crcUp(c, u) { c = (c ^ 0xFFFFFFFF) >>> 0; for (var i = 0; i < u.length; i++) c = CRC_T[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
   function bin(n) { var u = new Uint8Array(n); return { u: u, v: new DataView(u.buffer), o: 0, w16: function (x) { this.v.setUint16(this.o, x, true); this.o += 2; return this; }, w32: function (x) { this.v.setUint32(this.o, x >>> 0, true); this.o += 4; return this; }, w64: function (x) { this.v.setUint32(this.o, x % 4294967296, true); this.v.setUint32(this.o + 4, Math.floor(x / 4294967296), true); this.o += 8; return this; }, b: function (a) { this.u.set(a, this.o); this.o += a.length; return this; } }; }
-  function fileName(t, used) {
-    var n = String(t || "video").replace(/[\\/:*?"<>|\u0000-\u001f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 100) || "video", f = n + ".mp4", k = 2;
-    while (used[f.toLowerCase()]) f = n + " (" + (k++) + ").mp4";
+  function fileName(t, used, ext) {
+    var n = String(t || "video").replace(/[\\/:*?"<>|\u0000-\u001f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 100) || "video", e = ext || ".mp4", f = n + e, k = 2;
+    while (used[f.toLowerCase()]) f = n + " (" + (k++) + ")" + e;
     used[f.toLowerCase()] = 1; return f;
   }
   function zipAll(l, title, btn) {
@@ -587,7 +593,7 @@
     return (fsPick || Promise.resolve(null)).then(function (h) { return h ? h.createWritable() : null; }).then(async function (w) {
       writer = w; btn.disabled = true; document.body.appendChild(box);
       for (var i = 0; i < l.length; i++) {
-        var it = l[i], name = new TextEncoder().encode(fileName(it.title, used));
+        var it = l[i], name = new TextEncoder().encode(fileName(it.title, used, it.ext));
         say("Downloading " + (i + 1) + " / " + l.length + " — " + (it.title || ""), i / l.length);
         var r = await fetch(FN + "/api/media?u=" + encodeURIComponent(it.full));
         if (!r.ok) throw new Error("video " + (i + 1) + " : " + r.status);
@@ -621,7 +627,7 @@
       await put(eo.u);
       if (writer) await writer.close();
       else { var a = el("a", { href: URL.createObjectURL(new Blob(parts, { type: "application/zip" })), download: zipName }); document.body.appendChild(a); a.click(); a.remove(); parts = []; }
-      say("Done — " + l.length + " films in " + zipName, 1);
+      say("Done — " + l.length + (l[0] && l[0].ext ? " images" : " films") + " in " + zipName, 1);
       btn.disabled = false; setTimeout(function () { box.remove(); }, 6000);
     }).catch(function (e) {
       btn.disabled = false; parts = [];
@@ -722,7 +728,10 @@
     if (!band.single) { document.body.style.overflow = "hidden"; P.appendChild(el("button", { class: "pclose", "aria-label": "Fermer" }, [svg22('<path d="M4 4l14 14M18 4L4 18"/>')])); }
     var src = it.full || it.video;
     var pin = el("div", { class: "pin" }, [el("div", { class: "phead" }, [el("h2", { class: "ptitle", text: dtitle(it) }),
-      band.download && it.full ? el("a", { class: "pdl", href: dlURL(it), download: "" }, [svg(I_DL), "Download"]) : null])]);
+      band.download && it.full ? el("a", { class: "pdl", href: dlURL(it), download: "" }, [svg(I_DL), "Download"]) : null,
+      band.download && !it.full && !it.video && stillFiles(it).length ? (function () { var sf = stillFiles(it);
+        return sf.length === 1 ? el("a", { class: "pdl", href: dlURL(sf[0]), download: "" }, [svg(I_DL), "Download"])
+          : el("a", { class: "pdl", href: "#", on: { click: function (e) { e.preventDefault(); zipAll(sf, it.title, e.currentTarget); } } }, [svg(I_DL), "Download " + sf.length + " images"]); })() : null])]);
     var stage = el("div", { class: "pstage" });
     if (src) { var v = el("video", { controls: "", autoplay: "", playsinline: "", preload: "auto", poster: it.img || null }); v.src = src; stage.appendChild(v); var pr = v.play(); if (pr && pr.catch) pr.catch(function () {}); }
     else if (it.img) stage.style.backgroundImage = 'url("' + it.img + '")';

@@ -11,11 +11,13 @@ const SLATE = "https://d1ko11x0ybxl0h.cloudfront.net/", NOUS = "https://d3toxii6
 // Extraits importés dans la bibliothèque de l'admin (mp4 déposés dans le dépôt admin) : raw.githubusercontent les sert sans le bon
 // type de fichier ; relus ici en video/mp4 pour que tous les navigateurs les jouent.
 const OWN = /^https:\/\/raw\.githubusercontent\.com\/Kinou-DoP\/admin\/main\/data\/bibli\/vid\/[\w-]+\.mp4$/;
+// Images des projets en images (téléchargement d'une bande, Gus 02/12) : chez nous (CloudFront, images du video club) et chez Slate (images de la page d'un projet).
+const IMG = /^https:\/\/(?:(?:d3toxii6rvamjf|d1ko11x0ybxl0h)\.cloudfront\.net\/[\w\/.%~-]+\.(?:jpe?g|png|webp|gif)|images\.slatecdn\.net\/[\w\/.%~=+-]+|raw\.githubusercontent\.com\/Kinou-DoP\/admin\/main\/data\/(?:bibli\/img|dps\/img)\/[\w\/.-]+\.(?:jpe?g|png|webp))$/i;
 export async function onRequest({ request }) {
   const q = new URL(request.url).searchParams, u = q.get("u") || "", dl = q.get("dl");
   const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Range", "Access-Control-Expose-Headers": "Content-Length, Content-Range, Accept-Ranges" };
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
-  if (!OK.test(u) && !OWN.test(u) && !ENC.test(u)) return new Response("adresse refusée", { status: 400, headers: cors });
+  if (!OK.test(u) && !OWN.test(u) && !ENC.test(u) && !IMG.test(u)) return new Response("adresse refusée", { status: 400, headers: cors });
   const h = {}, range = request.headers.get("Range");
   if (range) h.Range = range;
   const opts = { headers: h, method: request.method === "HEAD" ? "HEAD" : "GET" };
@@ -29,6 +31,7 @@ export async function onRequest({ request }) {
   ["content-type", "content-length", "content-range", "accept-ranges", "etag", "last-modified"].forEach(function (k) { const v = r.headers.get(k); if (v) out.set(k, v); });
   out.set("Cache-Control", "public, max-age=86400");
   if (OWN.test(u)) out.set("Content-Type", "video/mp4");
+  if (IMG.test(u) && !r.headers.get("content-type")) out.set("Content-Type", /\.png$/i.test(u) ? "image/png" : /\.jpe?g$/i.test(u) ? "image/jpeg" : "image/webp");
   if (dl) {
     const name = String(dl).replace(/[\\/:*?"<>|\u0000-\u001f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 120) || "video";
     const file = /\.\w{2,4}$/.test(name) ? name : name + ".mp4";
