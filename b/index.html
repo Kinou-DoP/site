@@ -314,6 +314,11 @@
     return !n(t) || n(t) === n(it.client) ? it.client : it.client + " | " + t; }
   function dlURL(it) { return FN + "/api/media?u=" + encodeURIComponent(it.full) + "&dl=" + encodeURIComponent((it.title || "kinou").trim() + (it.ext || "")); }
   // Projet en images (Gus 02/12) : téléchargement des images du projet (une seule : directement ; plusieurs : un zip), même bouton « Download » que pour un film.
+  // « Download all » : les films ET les images des projets en images (avant, les projets en images étaient oubliés dans le zip d'une bande mixte).
+  function dlFiles(films) {
+    var l = []; films.forEach(function (it) { if (it.full) l.push(it); else if (!it.video) stillFiles(it).forEach(function (x) { l.push(x); }); });
+    return l;
+  }
   function stillFiles(it) {
     var us = (it.images || []).slice(); (it.extras || []).forEach(function (x) { if (x && !x.self && x.stills && !(x.hide && x.hide.indexOf("band") > -1)) x.stills.forEach(function (u) { if (us.indexOf(u) < 0) us.push(u); }); });
     var base = (it.title || "images").trim();
@@ -342,7 +347,7 @@
       app.appendChild(el("footer", {}, [el("a", { class: "logo", href: ROOT, text: "kinou" }), el("div", { text: "cinematographer agency" }), soc1.childNodes.length ? el("p", {}, [soc1]) : null]));
       return;
     }
-    if (b.download) dls = films.filter(function (it) { return it.full; });
+    if (b.download) dls = dlFiles(films);
     // « Download all » juste après le nom de la bande (Gus 22/11) : un seul fichier zip.
     var bt = el("div", { class: "bt" }, [el("span", { text: b.title || "" }), dls.length > 1 ? el("button", { class: "dlall", on: { click: function (e) { zipAll(dls, b.title, e.currentTarget); } } }, [svg(I_DL), "Download all"]) : null]);
     app.appendChild(el("header", {}, [bt, logo, el("a", { class: "nav", href: ROOT + "cinematographers/", text: "cinematographers" })]));
@@ -449,7 +454,7 @@
           return;
         }
         var films = (b.items || []).filter(function (it) { return it.section === undefined; }), h = b.hide || {};
-        var dls = b.download ? films.filter(function (it) { return it.full; }) : [];
+        var dls = b.download ? dlFiles(films) : [];
         if (dls.length > 1) main.appendChild(el("button", { class: "dlall", style: "margin:0 0 22px", on: { click: function (e) { zipAll(dls, b.title, e.currentTarget); } } }, [svg(I_DL), "Download all"]));
         if (b.description) main.appendChild(el("p", { class: "desc", text: b.description }));
         HERO = null; if (b.layout === "bleed" && films.length) { var hb = bleed(films, h); hb.style.marginTop = "0"; hb.style.marginBottom = "24px"; main.appendChild(hb); }
@@ -650,13 +655,13 @@
       if (!cd.length) throw new Error("no file could be read"); // rien lu : on n'enregistre pas de zip vide
       if (writer) await writer.close();
       else { var a = el("a", { href: URL.createObjectURL(new Blob(parts, { type: "application/zip" })), download: zipName }); document.body.appendChild(a); a.click(); a.remove(); parts = []; }
-      say("Done — " + cd.length + (l[0] && l[0].ext ? " images" : " films") + " in " + zipName + (skipped ? " (" + skipped + " not found)" : ""), 1);
+      say("Done — " + cd.length + (l.every(function (x) { return x.ext; }) ? " images" : l.some(function (x) { return x.ext; }) ? " files" : " films") + " in " + zipName + (skipped ? " (" + skipped + " not found)" : ""), 1);
       btn.disabled = false; setTimeout(function () { box.remove(); }, 6000);
     }).catch(function (e) {
       btn.disabled = false; parts = [];
       if (writer) try { writer.abort(); } catch (x) {}
       if (e && e.name === "AbortError") { box.remove(); return; } // fenêtre « Enregistrer sous » fermée
-      if (l[0] && l[0].ext) { document.body.appendChild(box); say("The images could not be downloaded (" + (e && e.message || e) + "). Try again in a moment."); setTimeout(function () { box.remove(); }, 9000); return; } // images : pas de 90 téléchargements un par un
+      if (l.every(function (x) { return x.ext; })) { document.body.appendChild(box); say("The images could not be downloaded (" + (e && e.message || e) + "). Try again in a moment."); setTimeout(function () { box.remove(); }, 9000); return; } // images : pas de 90 téléchargements un par un
       if (e && e.tooBig) return dlEach(l, box, say); // trop lourd pour la mémoire de ce navigateur : un fichier après l'autre
       document.body.appendChild(box); say("The zip could not be made (" + (e && e.message || e) + "). Downloading the films one by one…"); setTimeout(function () { dlEach(l, box, say); }, 1500);
     });
