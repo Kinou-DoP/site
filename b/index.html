@@ -77,6 +77,7 @@
   @media (hover: none) and (max-width: 700px) { .still::after { display: none; } } /* pas de voile lumineux sur téléphone (Gus 24/11) */
   .meta { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; padding: 36px 16px 14px; background: linear-gradient(transparent, rgba(0,0,0,.78)); opacity: 0; transition: opacity .3s; pointer-events: none; }
   .card:hover .meta { opacity: 1; }
+  .meta .mt { min-width: 0; } .meta .mt p { margin: 3px 0 0; font-size: 12px; line-height: 1.3; font-weight: 400; color: var(--kinou-fg); } /* réalisateur puis production, en blanc, sous le titre (Gus 02/12) */
   .meta h3 { margin: 0; font-weight: 600; font-size: 14px; letter-spacing: -0.01em; line-height: 1.2; }
   .meta .ty { font-weight: 600; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: rgba(255,252,235,.6); white-space: nowrap; }
   .meta .n { font-size: 11px; color: var(--dim); }
@@ -522,7 +523,7 @@
     var cr = it.crop, crAll = cr && cr.t !== false;
     if (crAll) { inn.style.transform = "scale(" + cr.z + ")"; inn.style.transformOrigin = cr.x + "% " + cr.y + "%"; }
     var types = !h.types ? (it.types || it.cats || []).filter(function (c) { return !/^(stills|trailer|bande-annonce|featured)$/i.test(c); }) : [];
-    var c = el("div", { class: "card", style: "--i:" + Math.min(i, 12) }, [still, el("div", { class: "meta" }, [el("h3", { text: dtitle(it) }),
+    var c = el("div", { class: "card", style: "--i:" + Math.min(i, 12) }, [still, el("div", { class: "meta" }, [el("div", { class: "mt" }, [el("h3", { text: dtitle(it) }), !h.dir && it.dir ? el("p", { text: it.dir }) : null, !h.prod && it.prod ? el("p", { text: it.prod }) : null]),
       it.images && !it.full && !it.video ? el("span", { class: "n", text: it.images.length + " images" }) : el("span", { class: "ty", text: types.slice(0, 2).join(" · ") })])]);
     c.addEventListener("click", function () { openPlayer(fi); });
     // Extrait : mp4 importé dans l'admin (relu par /api/media), sinon passage choisi du film complet, sinon extrait de Slate.
