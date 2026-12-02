@@ -583,8 +583,23 @@
   }
   // Fichier à zipper. Images : d'abord directement (les images de Slate acceptent la lecture depuis n'importe quelle page, et ça évite le relais du site : CloudFront refuse parfois
   // ses demandes), puis par le relais du site. Vidéos : par le relais (seul moyen d'avoir l'autorisation de lecture).
+  // Notre copie d'une image de Slate (vignette 1600 px sur notre CloudFront, même chemin que l'original) : essayée en premier ; tant que notre CloudFront n'autorise pas la lecture
+  // depuis le navigateur (CORS), l'essai échoue une fois puis on passe directement à la suite.
+  var ownCors = null;
+  function ourCopy(u) {
+    try {
+      var m = /^https:\/\/images\.slatecdn\.net\/[^\/]+\/(?:[a-z]+:[^\/]+\/)*([\w\/.%~=+-]+)$/i.exec(u); if (!m) return "";
+      var b = m[1].replace(/\.[a-z0-9]+$/i, "").replace(/\//g, "").replace(/-/g, "+").replace(/_/g, "/"); b += "=".repeat((4 - b.length % 4) % 4);
+      var p = /(kinou\/production\/.+)\.[a-z0-9]+$/i.exec(decodeURIComponent(new URL(atob(b)).pathname)); if (!p) return "";
+      return "https://d3toxii6rvamjf.cloudfront.net/thumbs/" + p[1].split("/").map(encodeURIComponent).join("/") + "-1600.webp";
+    } catch (e) { return ""; }
+  }
   async function fetchFile(it) {
-    if (it.ext) { try { var d = await fetch(it.full); if (d.ok) return d; } catch (e) {} }
+    if (it.ext) {
+      var own = ownCors === false ? "" : ourCopy(it.full);
+      if (own) { try { var o = await fetch(own); if (o.ok) { ownCors = true; return o; } } catch (e) { if (ownCors === null) ownCors = false; } }
+      try { var d = await fetch(it.full); if (d.ok) return d; } catch (e) {}
+    }
     return fetch(FN + "/api/media?u=" + encodeURIComponent(it.full));
   }
   function zipAll(l, title, btn) {
