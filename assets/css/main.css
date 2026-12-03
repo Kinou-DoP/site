@@ -680,3 +680,11 @@ body.spot .feed.gallery .card:hover .meta > p { max-height: 5em; opacity: 1; }
 }
 /* Film déplacé parmi les stills (`{ main: true }` dans extras) : même largeur que sous le titre */
 #player .pxmain { width: min(100%, 1400px, calc((100vh - 290px) * 16 / 9)); }
+/* Textes au survol des films proportionnels à la largeur de la carte (Gus 03/12) : petit écran, iPad, fenêtre réduite → plus de superposition.
+   Référence : carte de ~400 px = tailles d'avant (titre 14 px, lignes 12 px, catégorie 11 px). */
+.feed.gallery .card { container-type: inline-size; }
+.feed.gallery .meta { padding: 9cqw 4cqw 3.5cqw; }
+.feed.gallery .meta h3 { font-size: clamp(8px, 3.5cqw, 17px); margin-bottom: 1cqw; }
+.feed.gallery .meta p, .feed.gallery .meta .cdop { font-size: clamp(7px, 3cqw, 15px); line-height: 1.3; }
+.feed.gallery .meta .ccat { font-size: clamp(6px, 2.75cqw, 13px); right: 4cqw; bottom: 3.5cqw; }
+body.spot .feed.gallery .meta { padding: 7.5cqw 4.75cqw 4.75cqw; }

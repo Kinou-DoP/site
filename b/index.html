@@ -82,6 +82,13 @@
   .meta .ty { font-weight: 600; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: rgba(255,252,235,.6); white-space: nowrap; }
   .meta .n { font-size: 11px; color: var(--dim); }
   @media (hover: none) { .meta { opacity: 1; } }
+  /* Textes au survol proportionnels à la largeur de la carte (Gus 03/12) : plus de superposition sur petit écran / iPad. Référence : carte ~400 px. */
+  .card { container-type: inline-size; }
+  .meta { gap: 3.5cqw; padding: 9cqw 4cqw 3.5cqw; }
+  .meta h3 { font-size: clamp(8px, 3.5cqw, 17px); }
+  .meta .mt p { font-size: clamp(7px, 3cqw, 15px); margin-top: .8cqw; }
+  .meta .ty { font-size: clamp(6px, 2.5cqw, 12px); }
+  .meta .n { font-size: clamp(6px, 2.75cqw, 13px); }
   .more { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 40px; padding: 90px 32px 30px; }
   .more a { font-weight: 600; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; }
   .more a::before, .more a::after { display: inline-block; font-weight: 300; transition: transform .35s cubic-bezier(.2, .7, .2, 1); }
