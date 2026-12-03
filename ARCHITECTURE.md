@@ -48,6 +48,7 @@ bloqué (crédits épuisés), plus utilisé.
 | `live/index.html` | renvoi vers `../?live` (vignettes animées) |
 | `functions/` | fonctions Cloudflare Pages : `api/data/[[path]].js`, `api/bundle/[id].js`, `api/stills.js`, `api/reel.js`, `api/media.js` (relais vidéo CloudFront : capture d'image, téléchargement), `api/refresh/`, `_shared.js` |
 | `netlify/functions/slate.mjs` | **lecture de Slate** (bundles, pages, bandes : attribut `data-media`, User-Agent obligatoire), utilisée par les fonctions Cloudflare et copiée dans l'admin (`tools/slate.mjs`) ; le reste de `netlify/` n'est plus en ligne |
+| `functions/_middleware.js` | aperçu de lien (Open Graph) dynamique : vignette du 1er projet de l'onglet / de la bande (Cloudflare) |
 | `tools/share-pages.mjs` + `.github/workflows/share-pages.yml` | fabrique les pages d'aperçu à chaque push sur `beta` |
 | `reference/prototype.html` | prototype d'origine (référence visuelle) |
 

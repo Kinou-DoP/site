@@ -1,0 +1,140 @@
+// Aperçus de liens (WhatsApp, iMessage, Slack, mail…) : les robots qui fabriquent l'aperçu ne lisent pas le JavaScript, il faut les balises
+// Open Graph dans le HTML (Gus 03/12). Image de l'aperçu = la vignette du 1er projet de l'onglet partagé (page d'un chef op, spotlight,
+// fiction) ou de la bande ; elle suit les changements (lue dans les données à chaque visite, mise en cache 5 min).
+//   - /<chef-op>/<onglet>[/<film>], /spotlight/…, /fiction/… : page d'aperçu fabriquée ici, qui renvoie aussitôt vers le site (#<chemin>) ;
+//   - /<chef-op>/ seul : inchangé (page <slug>/index.html de tools/share-pages.mjs : portrait) ;
+//   - /b/<code> : la page des bandes, avec les balises ajoutées (bande sans mot de passe seulement : sinon rien n'est révélé).
+// Les règles de choix du film (onglets, ordre, fiction new / soon / past) reprennent celles de assets/js/app.js (register, spotToDP, ficToDP).
+const DATA = "https://raw.githubusercontent.com/Kinou-DoP/admin/main/data/";
+const NOUS = "https://d3toxii6rvamjf.cloudfront.net/";
+const TTL = 300;
+
+const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+const catSlug = (c) => String(c).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const filmSlug = (p) => catSlug(String(p.title || "").normalize("NFD").replace(/[̀-ͯ]/g, "")) || String(p.slate || "");
+
+async function getJSON(path) {
+  const r = await fetch(DATA + path, { cf: { cacheTtl: TTL, cacheEverything: true } });
+  if (!r.ok) throw new Error(r.status + " " + path);
+  return r.json();
+}
+
+// Image de Slate → sa copie chez nous (vignette 800 px, même chemin que l'original) ; Slate n'est qu'un repli (jamais écrit dans les données).
+function ourImage(u) {
+  u = String(u || ""); if (!u) return "";
+  try {
+    const m = /^https:\/\/images\.slatecdn\.net\/[^\/]+\/(?:[a-z]+:[^\/]+\/)*([\w\/.%~=+-]+)(?:\?.*)?$/i.exec(u);
+    if (m) {
+      let b = m[1].replace(/\.[a-z0-9]+$/i, "").replace(/\//g, "").replace(/-/g, "+").replace(/_/g, "/"); b += "=".repeat((4 - b.length % 4) % 4);
+      const p = /(kinou\/production\/.+)\.[a-z0-9]+$/i.exec(decodeURIComponent(new URL(atob(b)).pathname));
+      if (p) return NOUS + "thumbs/" + p[1].split("/").map(encodeURIComponent).join("/") + "-800.webp";
+    }
+  } catch (e) {}
+  return /^https?:/.test(u) ? u : "";
+}
+
+function ficOut(d) { // même règle que le site : « soon » passe en « new » le jour de la sortie dès 9 h (heure de Paris)
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d || "")) return false;
+  let now; try { now = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hour12: false }).format(new Date()); } catch (e) { now = new Date().toISOString().slice(0, 13).replace("T", " "); }
+  const day = now.slice(0, 10), h = +now.slice(11, 13);
+  return day > d || (day === d && h >= 9);
+}
+const ficStatus = (o) => { const st = (o && o.status) || "past"; return st === "soon" && ficOut(o.date) ? "new" : st; };
+
+// Fiche → { categories, clips: [{ title, slate, img, cat, featured, featuredOrder }] } (même forme que register() du site, sans le reste).
+function fromDP(d) { return { categories: d.categories || [], clips: d.clips || [], ov: d.overrides || {} }; }
+function fromSpot(s) {
+  const up = (x) => String(x).trim().toUpperCase(), cats = (s.categories || ["COMMERCIAL", "MUSIC VIDEO", "ART VIDEO"]).map(up), clips = [];
+  (s.films || []).forEach((f, i) => {
+    const fc = (f.cats || []).map(up).map((c) => c === "ART FILM" ? "ART VIDEO" : c), mine = cats.filter((c) => fc.indexOf(c) > -1);
+    (mine.length ? mine : [""]).forEach((c, k) => { const e = { title: f.title, slate: f.slate, img: f.img, cat: c }; if (!k) { e.featured = true; e.featuredOrder = i + 1; } clips.push(e); });
+  });
+  return { categories: ["FEATURED"].concat(cats), clips, ov: s.overrides || {} };
+}
+function fromFic(s) {
+  const ov = s.overrides || {}, clips = [], keepNew = {}, FIC_ALL = { "FEATURE FILM": "FEATURE FILMS", "SHORT FILM": "SHORT FILMS" }, GENRES = ["FEATURE FILM", "SERIES", "DOCUMENTARY", "SHORT FILM"];
+  (s.films || []).map((f, i) => ({ f, i, d: (ov[f.slate] || {}).date || "9999" })).filter((x) => ficStatus(ov[x.f.slate]) === "new")
+    .sort((a, b) => a.d < b.d ? 1 : a.d > b.d ? -1 : a.i - b.i).slice(0, 9).forEach((x) => { keepNew[x.f.slate] = true; });
+  (s.films || []).forEach((f, i) => {
+    const o = ov[f.slate] || {}; let st = ficStatus(o); if (st === "new" && !keepNew[f.slate]) st = "past";
+    const base = { title: f.title, slate: f.slate, img: f.img }, add = (c, x) => clips.push(Object.assign({}, base, { cat: c }, x || {}));
+    const g = String(o.genre || "").toUpperCase(); if (FIC_ALL[g]) add(FIC_ALL[g]);
+    if (st === "new") add("", { featured: true, featuredOrder: i + 1 }); else if (st === "soon") add("COMING SOON"); else { add("PAST RELEASES"); if (o.genre) add(String(o.genre).toUpperCase()); }
+  });
+  const used = {}; clips.forEach((c) => { used[c.cat] = true; });
+  const cats = ["FEATURED", "COMING SOON", "PAST RELEASES"].concat(GENRES.filter((g) => used[g])).concat(Object.keys(FIC_ALL).map((g) => FIC_ALL[g]).filter((c) => used[c]));
+  return { categories: cats, clips, ov };
+}
+
+// Films de l'onglet (même ordre que tabFilms du site). tab = adresse de l'onglet (« fashion »), vide = FEATURED.
+function tabClips(d, tab, fic) {
+  const want = String(tab || "").toLowerCase();
+  let cat = "FEATURED";
+  if (want && want !== "featured" && want !== "all") {
+    cat = d.categories.filter((c) => catSlug(c) === want)[0];
+    if (!cat) return null; // onglet inconnu (about, mode d'affichage…)
+  }
+  let l = d.clips.filter((c) => (cat === "FEATURED" ? c.featured : c.cat === cat) && !(d.ov[c.slate] && d.ov[c.slate].hidden));
+  if (cat === "FEATURED") { l.sort((a, b) => (a.featuredOrder || 0) - (b.featuredOrder || 0)); const seen = {}; l = l.filter((p) => { const k = p.slate || "t" + p.title; if (seen[k]) return false; seen[k] = 1; return true; }); }
+  if (fic && cat === "COMING SOON") l.reverse();
+  return l;
+}
+
+// Vignette d'un film comme sur le site : celle de la fiche, corrigée par l'admin (overrides), puis par le video club (edits.json).
+function thumbOf(c, d, edits) {
+  const ov = d.ov[c.slate] || {}, e = (edits && (edits["s" + c.slate] || edits[c.slate])) || {};
+  return ourImage(e.img || ov.img || c.img);
+}
+
+function previewPage(origin, path, title, image, desc) {
+  const url = origin + "/" + path;
+  return '<!doctype html>\n<html lang="fr"><head><meta charset="utf-8">\n<title>' + esc(title) + " — kinou</title>\n" +
+    '<meta property="og:site_name" content="kinou">\n<meta property="og:type" content="website">\n<meta property="og:title" content="' + esc(title) + '">\n' +
+    (desc ? '<meta property="og:description" content="' + esc(desc) + '">\n' : "") + '<meta property="og:url" content="' + esc(url) + '">\n' +
+    (image ? '<meta property="og:image" content="' + esc(image) + '">\n<meta name="twitter:card" content="summary_large_image">\n' : "") +
+    '<link rel="canonical" href="' + esc(url) + '">\n<script>location.replace("/" + location.search + "#' + path.replace(/[^a-z0-9\/-]/gi, "") + '");</script>\n</head><body></body></html>\n';
+}
+const html = (body) => new Response(body, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=" + TTL } });
+
+// ---- Bandes : même déchiffrement que b/index.html (bande sans mot de passe) ----
+const b64u8 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+async function bandFirst(code) {
+  const enc = new TextEncoder(), k = await crypto.subtle.importKey("raw", enc.encode(code), "PBKDF2", false, ["deriveBits"]);
+  const b = new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: enc.encode("kinou-bande-v1"), iterations: 150000 }, k, 384));
+  const id = Array.from(b.slice(0, 16)).map((x) => x.toString(16).padStart(2, "0")).join("");
+  const f = await getJSON("b/" + id + ".json"); if (f.pw) return null; // mot de passe : rien n'est révélé dans l'aperçu
+  const key = await crypto.subtle.importKey("raw", b.slice(16, 48), "AES-GCM", false, ["decrypt"]);
+  const d = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64u8(f.iv) }, key, b64u8(f.d))));
+  const it = (d.items || []).filter((x) => x && x.section === undefined && (x.img || (x.images && x.images[0])))[0];
+  return { title: d.title || "", img: it ? ourImage(it.img || it.images[0]) : "", bundle: !!d.bundle };
+}
+
+export async function onRequest({ request, next }) {
+  try {
+    const url = new URL(request.url), seg = url.pathname.split("/").filter(Boolean).map(decodeURIComponent);
+    if (request.method !== "GET" || !seg.length || /\./.test(seg[seg.length - 1]) || !(request.headers.get("Accept") || "").includes("text/html")) return next();
+    // Bande : b/<code>
+    if (seg[0] === "b" && /^[a-z0-9]{9}$/i.test(seg[1] || "") && seg.length === 2) {
+      const [res, band] = await Promise.all([next(), bandFirst(seg[1].toLowerCase()).catch(() => null)]);
+      if (!band || !band.img || band.bundle || !res.ok) return res;
+      const meta = '<meta property="og:site_name" content="kinou"><meta property="og:type" content="website">' + (band.title ? '<meta property="og:title" content="' + esc(band.title) + '">' : "") +
+        '<meta property="og:image" content="' + esc(band.img) + '"><meta name="twitter:card" content="summary_large_image">';
+      const out = new HTMLRewriter().on("head", { element(e) { e.append(meta, { html: true }); } }).transform(res);
+      out.headers.set("Cache-Control", "public, max-age=" + TTL); return out;
+    }
+    const slug = seg[0].toLowerCase(), tab = seg[1] || "", filmSeg = seg[2] || "";
+    if (!tab && slug !== "spotlight" && slug !== "fiction") return next(); // la page d'un chef op seule garde son aperçu (portrait)
+    if (/^(feed|grid|grille|colonne|about)$/i.test(tab)) return next();
+    const multi = slug === "spotlight" || slug === "fiction";
+    if (!multi) { const idx = await getJSON("dps/index.json"); const dp = (idx.dps || []).filter((x) => x.slug === slug)[0]; if (!dp || dp.hidden) return next(); }
+    const fic = slug === "fiction", raw = await getJSON(multi ? slug + ".json" : "dps/" + slug + ".json");
+    const d = slug === "spotlight" ? fromSpot(raw) : fic ? fromFic(raw) : fromDP(raw);
+    const list = tabClips(d, tab, fic); if (!list) return next();
+    let edits = null; try { const e = await getJSON("bibli/edits.json"); edits = e.films || e; } catch (e) {}
+    const pick = (filmSeg && list.filter((c) => filmSlug(c) === filmSeg.toLowerCase())[0]) || list[0];
+    const name = multi ? (fic ? "Fiction" : "Spotlight") : String(raw.name || slug);
+    const image = pick ? thumbOf(pick, d, edits) : "";
+    const title = filmSeg && pick ? (pick.title || name) + " — " + name : name;
+    return html(previewPage(url.origin, seg.map((x) => x.toLowerCase()).join("/"), title, image, multi ? "kinou" : "Cinematographer · kinou"));
+  } catch (e) { return next(); }
+}
