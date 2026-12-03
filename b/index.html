@@ -798,7 +798,7 @@
     if (aw && wide) { aw.classList.add("pi-up"); cap.appendChild(aw); }
     var lines = [];
     if (!h.dir && it.dir) lines.push("Directed by " + it.dir);
-    if (!h.prod && it.prod) lines.push(it.prod);
+    if (!h.prod && it.prod) lines.push("Produced by " + it.prod);
     var p = el("p", {}, [lines.join("\n")]);
     // Chefs op : le cinematographer d'abord (« DoP »), puis les autres avec leur rôle (« Camera operator Nom », Gus 22/11).
     var ds = (it.dops || []).filter(Boolean), ro = it.roles || {}, groups = [];

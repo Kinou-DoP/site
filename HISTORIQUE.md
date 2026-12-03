@@ -607,3 +607,4 @@ sur l'API GitHub (lecture/écriture des JSON) et les tokens.
 - 03/12 : (suite) les textes au survol ne dépassent jamais leur taille d'avant (14/12/11 px) : proportionnels seulement sous ~400 px de carte.
 - 03/12 : bandes (b/) : les chefs op sont retrouvés même sans « , AFC / SBC » dans la bande (lien vers leur page pour Matias Boucard…), et affichés avec leur précision (AFC, SBC, SCU) comme sur le site.
 - 03/12 : aperçus de liens (WhatsApp, mail…) : `functions/_middleware.js` (Cloudflare seulement) ajoute l'image = vignette du 1er projet de l'onglet partagé (chef op `/<slug>/<onglet>[/<film>]`, spotlight, fiction) ou de la bande `/b/<code>` (sans mot de passe) ; relue dans les données à chaque visite (cache 5 min), donc elle suit les changements. La page d'un chef op seule garde son portrait (`tools/share-pages.mjs`). Pas d'effet sur GitHub Pages.
+- 03/12 : bandes : « Produced by » devant la production dans le lecteur (comme « Directed by »).
