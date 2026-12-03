@@ -315,7 +315,11 @@
     });
   }).catch(function () { msg("Oups", "La bande ne s'affiche pas. Réessayez dans un instant."); });
 
-  function dpSlug(ctx, name) { var n = String(name).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").trim(); var d = ctx.dps.filter(function (x) { return String(x.name).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").trim() === n; })[0]; return d && d.slug; }
+  // Chef op du site d'après son nom (Gus 03/12) : les bandes écrivent « Matias Boucard », le site « Matias Boucard, AFC » : on compare sans le suffixe (AFC, SBC, SCU…).
+  function dpBase(x) { return String(x).replace(/\s*,\s*(?:[A-Z]{2,5}\b[\s,]*)+$/, "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim(); }
+  function dpFind(ctx, name) { var n = dpBase(name); return (ctx.dps || []).filter(function (x) { return dpBase(x.name) === n; })[0]; }
+  function dpSlug(ctx, name) { var d = dpFind(ctx, name); return d && d.slug; }
+  function dpName(ctx, name) { var d = dpFind(ctx, name); return d && d.name ? d.name : name; } // avec « , AFC » / « , SBC » quand il a une page
   // Titre affiché : « Client | Titre » si le client est affiché (admin, Gus 26/11).
   function dtitle(it) { // pas de « | » si le titre est vide ou identique au client (Ubisoft | Ubisoft → Ubisoft)
     var t = it.title || ""; if (!it.client) return t; var n = function (x) { return String(x).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, ""); };
@@ -375,7 +379,7 @@
       var hero = el("h1", { class: "hero" });
       arts.forEach(function (n, i) {
         if (i) hero.appendChild(el("span", { class: "amp", text: i === arts.length - 1 ? " & " : ", " }));
-        var s = dpSlug(ctx, n); hero.appendChild(s ? el("a", { href: ROOT + s + "/", text: n }) : el("span", { text: n }));
+        var s = dpSlug(ctx, n); hero.appendChild(s ? el("a", { href: ROOT + s + "/", text: dpName(ctx, n) }) : el("span", { text: n }));
       });
       app.appendChild(hero);
       // Toujours sur une ligne : plus petit si les noms dépassent (Gus 22/11).
@@ -420,7 +424,7 @@
   }
   function moreFoot(arts, ctx) { // « See more projects » (page du chef op sur le site) + pied de page
     var more = el("div", { class: "more" });
-    arts.forEach(function (n) { var s = dpSlug(ctx, n); if (s) more.appendChild(el("a", { href: ROOT + s + "/", text: arts.length > 1 ? "More projects by " + n : "See more projects" })); });
+    arts.forEach(function (n) { var s = dpSlug(ctx, n); if (s) more.appendChild(el("a", { href: ROOT + s + "/", text: arts.length > 1 ? "More projects by " + dpName(ctx, n) : "See more projects" })); });
     if (more.childNodes.length) app.appendChild(more);
     var so = (ctx.contact && ctx.contact.social) || {}, soc = el("div", { class: "soc" });
     [["instagram", "Instagram"], ["vimeo", "Vimeo"], ["imdb", "IMDb"], ["facebook", "Facebook"]].forEach(function (s) { if (so[s[0]]) soc.appendChild(el("a", { href: so[s[0]], target: "_blank", rel: "noopener", text: s[1] })); });
@@ -449,7 +453,7 @@
       bands.forEach(function (b) { (b.artists || []).forEach(function (n) { if (arts.indexOf(n) < 0 && dpSlug(ctx, n)) arts.push(n); }); });
       if (arts.length) {
         var hero = el("h1", { class: "hero" });
-        arts.forEach(function (n, i) { if (i) hero.appendChild(el("span", { class: "amp", text: i === arts.length - 1 ? " & " : ", " })); hero.appendChild(el("a", { href: ROOT + dpSlug(ctx, n) + "/", text: n })); });
+        var sfx = arts.some(function (n) { return /,/.test(dpName(ctx, n)); }); arts.forEach(function (n, i) { if (i) hero.appendChild(el("span", { class: "amp", text: i === arts.length - 1 || sfx ? " & " : ", " })); hero.appendChild(el("a", { href: ROOT + dpSlug(ctx, n) + "/", text: dpName(ctx, n) })); });
         app.appendChild(hero);
         var fit = function () { hero.style.fontSize = ""; var w = hero.clientWidth, sw = hero.scrollWidth; if (sw > w + 1) hero.style.fontSize = Math.max(16, parseFloat(getComputedStyle(hero).fontSize) * w / sw * .98) + "px"; };
         fit(); addEventListener("resize", fit); if (document.fonts) document.fonts.ready.then(fit);
@@ -802,7 +806,7 @@
     ds.forEach(function (d) { if (!ro[d]) return; var g = groups.filter(function (x) { return x[0] === ro[d]; })[0]; if (g) g[1].push(d); else groups.push([ro[d], [d]]); });
     if (!h.dop) groups.forEach(function (g, gi) {
       p.appendChild(document.createTextNode((lines.length || gi ? "\n" : "") + g[0] + " "));
-      g[1].forEach(function (d, j) { if (j) p.appendChild(document.createTextNode(" & ")); var sl = dpSlug({ dps: DPS }, d); p.appendChild(sl ? el("a", { href: ROOT + sl + "/", text: d }) : document.createTextNode(d)); });
+      g[1].forEach(function (d, j) { if (j) p.appendChild(document.createTextNode(" & ")); var sl = dpSlug({ dps: DPS }, d); p.appendChild(sl ? el("a", { href: ROOT + sl + "/", text: dpName({ dps: DPS }, d) }) : document.createTextNode(d)); });
     });
     cap.appendChild(p);
     if (aw && !wide) cap.appendChild(aw);

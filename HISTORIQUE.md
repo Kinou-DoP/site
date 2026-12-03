@@ -605,3 +605,4 @@ sur l'API GitHub (lecture/écriture des JSON) et les tokens.
 - 02/12 : bandes (b/index.html) : image importée → téléchargement de l'original (001_o-jpg.webp → 001.jpg) ; depot.js accepte d'autres types d'images (originaux).
 - 03/12 : textes au survol des films (site et bandes b/) proportionnels à la largeur de la carte (container queries, `cqw`), fini la superposition sur petit écran / iPad.
 - 03/12 : (suite) les textes au survol ne dépassent jamais leur taille d'avant (14/12/11 px) : proportionnels seulement sous ~400 px de carte.
+- 03/12 : bandes (b/) : les chefs op sont retrouvés même sans « , AFC / SBC » dans la bande (lien vers leur page pour Matias Boucard…), et affichés avec leur précision (AFC, SBC, SCU) comme sur le site.
