@@ -98,15 +98,14 @@ const html = (body) => new Response(body, { headers: { "Content-Type": "text/htm
 
 // ---- Bandes : même déchiffrement que b/index.html (bande sans mot de passe) ----
 const b64u8 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
-async function bandFirst(code) {
+async function bandFirst(code) { // fichier d'aperçu à part (data/b/<empreinte>.json, 100 000 tours : Cloudflare refuse plus), écrit par l'admin ; vide si mot de passe
   const enc = new TextEncoder(), k = await crypto.subtle.importKey("raw", enc.encode(code), "PBKDF2", false, ["deriveBits"]);
-  const b = new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: enc.encode("kinou-bande-v1"), iterations: 150000 }, k, 384));
+  const b = new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: enc.encode("kinou-bande-og-v1"), iterations: 100000 }, k, 384));
   const id = Array.from(b.slice(0, 16)).map((x) => x.toString(16).padStart(2, "0")).join("");
-  const f = await getJSON("b/" + id + ".json"); if (f.pw) return null; // mot de passe : rien n'est révélé dans l'aperçu
+  const f = await getJSON("b/" + id + ".json");
   const key = await crypto.subtle.importKey("raw", b.slice(16, 48), "AES-GCM", false, ["decrypt"]);
   const d = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64u8(f.iv) }, key, b64u8(f.d))));
-  const it = (d.items || []).filter((x) => x && x.section === undefined && (x.img || (x.images && x.images[0])))[0];
-  return { title: d.title || "", img: it ? ourImage(it.img || it.images[0]) : "", bundle: !!d.bundle };
+  return { title: d.title || "", img: d.img ? ourImage(d.img) : "", bundle: false };
 }
 
 export async function onRequest({ request, next }) {
