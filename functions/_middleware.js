@@ -115,8 +115,8 @@ export async function onRequest({ request, next }) {
     if (request.method !== "GET" || !seg.length || /\./.test(seg[seg.length - 1]) || !(request.headers.get("Accept") || "").includes("text/html")) return next();
     // Bande : b/<code>
     if (seg[0] === "b" && /^[a-z0-9]{9}$/i.test(seg[1] || "") && seg.length === 2) {
-      const [res, band] = await Promise.all([next(), bandFirst(seg[1].toLowerCase()).catch(() => null)]);
-      if (!band || !band.img || band.bundle || !res.ok) return res;
+      let why = ""; const [res, band] = await Promise.all([next(), bandFirst(seg[1].toLowerCase()).catch((e) => { why = String(e && e.message || e).slice(0, 80); return null; })]);
+      if (!band || !band.img || band.bundle || !res.ok) { const r = new Response(res.body, res); r.headers.set("X-Apercu", why || (band ? "sans image / bundle / pas ok" : "vide")); return r; }
       const meta = '<meta property="og:site_name" content="kinou"><meta property="og:type" content="website">' + (band.title ? '<meta property="og:title" content="' + esc(band.title) + '">' : "") +
         '<meta property="og:image" content="' + esc(band.img) + '"><meta name="twitter:card" content="summary_large_image">';
       const out = new HTMLRewriter().on("head", { element(e) { e.append(meta, { html: true }); } }).transform(res);
