@@ -375,6 +375,8 @@
     var arts = (Array.isArray(b.artists) ? b.artists : String(b.artists || "").split(/\s*,\s*/)).filter(Boolean);
     if (!arts.length) (b.items || []).forEach(function (it) { (it.dops || []).forEach(function (d) { if (arts.indexOf(d) < 0) arts.push(d); }); });
     if (!Array.isArray(b.artists) || !b.artists.length) { var ours = arts.filter(function (n) { return dpSlug(ctx, n); }); if (ours.length) arts = ours; }
+    // Un chef op écrit de deux façons (« Mélodie Preel » / « Mélodie Preel, AFC ») ne s'affiche qu'une fois (Gus 07/12).
+    (function () { var seen = {}; arts = arts.filter(function (n) { var k = dpSlug(ctx, n) || String(n).toLowerCase().replace(/,.*$/, "").trim(); if (seen[k]) return false; seen[k] = 1; return true; }); })();
     if (arts.length) {
       var hero = el("h1", { class: "hero" });
       arts.forEach(function (n, i) {
@@ -450,7 +452,7 @@
       var site = ctx.site, logo = el("a", { class: "logo", href: ROOT }, [site.logo ? el("img", { src: RAW + site.logo, alt: "kinou" }) : "kinou"]);
       app.appendChild(el("header", {}, [el("div", { class: "bt" }, [el("span", { text: d.title || "" })]), logo, el("a", { class: "nav", href: ROOT + "cinematographers/", text: "cinematographers" })]));
       var arts = [];
-      bands.forEach(function (b) { (b.artists || []).forEach(function (n) { if (arts.indexOf(n) < 0 && dpSlug(ctx, n)) arts.push(n); }); });
+      bands.forEach(function (b) { (b.artists || []).forEach(function (n) { if (arts.indexOf(n) < 0 && dpSlug(ctx, n) && !arts.some(function (m) { return dpSlug(ctx, m) === dpSlug(ctx, n); })) arts.push(n); }); });
       if (arts.length) {
         var hero = el("h1", { class: "hero" });
         var sfx = arts.some(function (n) { return /,/.test(dpName(ctx, n)); }); arts.forEach(function (n, i) { if (i) hero.appendChild(el("span", { class: "amp", text: i === arts.length - 1 || sfx ? " & " : ", " })); hero.appendChild(el("a", { href: ROOT + dpSlug(ctx, n) + "/", text: dpName(ctx, n) })); });
