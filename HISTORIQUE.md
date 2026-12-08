@@ -610,3 +610,4 @@ sur l'API GitHub (lecture/écriture des JSON) et les tokens.
 - 03/12 : bandes : « Produced by » devant la production dans le lecteur (comme « Directed by »).
 - 07/12 : bande, nom du chef op affiché deux fois quand la bande le listait de deux façons (avec et sans « , AFC ») : dédoublonné par adresse de page (`b/index.html`).
 - 07/12 : aperçu des bandes (`functions/_middleware.js`) : lit le fichier d'aperçu `data/b/` (sel `kinou-bande-og-v1`, 100 000 tours) au lieu de déchiffrer la bande (Cloudflare refuse 150 000 tours). En-tête de diagnostic `X-Apercu` quand il n'y a pas d'image.
+- 08/12 : colonnes sous le film dès la vidéo principale et pour les stills (`app.js` : `newRow`, `--sd` / `--sm` sur `.pgrid`, `p.scols` pour les images du projet ; `.pxrow.hasmain` aligne les images par le bas). Admin : bouton de colonnes sur la vidéo principale, les groupes de stills et les images du projet.

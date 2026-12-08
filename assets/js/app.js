@@ -820,6 +820,7 @@
       // Images d'un projet en images : l'ordre choisi dans le video club vaut partout (Gus 26/11) ; recadrage commun `scrop` { ar, z, x, y }.
       if (e.images && e.images.length) { p.images = e.images; if (p.stills && p.stills.length) p.stills = e.images; }
       if (e.scrop !== undefined) p.scrop = e.scrop || null;
+      if (e.scols !== undefined) p.scols = e.scols || null; // colonnes des images du projet { d, m } (admin, Gus 08/12)
       // Recadrage du video club (Gus 25/11 : une seule source pour fiches et video club) : { z, x, y, t } ; null = aucun.
       if (e.crop !== undefined) { if (e.crop && +e.crop.z > 1) { p.zoom = +e.crop.z; p.zoomPos = (+e.crop.x || 0) + "% " + (+e.crop.y || 0) + "%"; p.zoomThumb = !!e.crop.t; } else { delete p.zoom; delete p.zoomPos; delete p.zoomThumb; } }
       if (!["dir", "prod", "dops", "roles"].some(function (k) { return e[k] !== undefined; })) return;
@@ -1184,7 +1185,7 @@
       // p.images : images d'un projet en images seulement, ajoutées par le robot GitHub de l'admin (lues sur Slate).
       var own = p.stills && p.stills.length ? p.stills : !src && p.images && p.images.length ? p.images : null;
       if (p.ihide) own = null; // images du projet masquées sur cette page (admin)
-      var st = own ? [{ stills: own, crop: p.scrop || null }] : [];
+      var st = own ? [{ stills: own, crop: p.scrop || null, cols: p.scols || null }] : [];
       if (!p.extras) return st;
       if (src || !st.length) return b;
       var at = Math.max(0, Math.min(+p.ipos || 0, b.length)); // images du projet placées parmi les lignes (admin, glisser)
@@ -1204,27 +1205,31 @@
       if (solo && blocks[0] && blocks[0].stills && blocks[0].stills.length === 1 && blocks[0].stills[0] === solo) { all.push(solo); blocks = blocks.slice(1); }
       // Film déplacé parmi les lignes de dessous : { main: true } ; en 1re place (ou seul) c'est la place habituelle.
       var mi = -1; blocks.forEach(function (x, i) { if (x.main && mi < 0) mi = i; });
-      blocks = blocks.filter(function (x, i) { return !x.main || (i === mi && mi > 0 && blocks.length > 1); });
+      blocks = blocks.filter(function (x, i) { return !x.main || (i === mi && (mi > 0 || x.cols) && blocks.length > 1); }); // en 1re place sans colonnes : place habituelle (rien à faire) ; avec colonnes : il ouvre une rangée dans la galerie
       player.classList.toggle("has-stills", blocks.length > 0);
       // Projet sans film qui commence par des stills : pas de grande image, la galerie directement sous le titre.
       player.classList.toggle("nostage", !src && !solo && p._big === undefined && !!(blocks[0] && blocks[0].stills));
       // Vidéos en colonnes (Gus 18/11) : `cols: { d, m }` sur une vidéo (admin, « + ») = 1 à 3 colonnes sur ordinateur / téléphone ;
       // les vidéos suivantes sans réglage s'y rangent aussi, jusqu'à des stills ou une vidéo qui a son propre réglage.
       var row = null;
+      // Rangée de colonnes (vidéos, et vidéo principale qui en ouvre une) : `cols: { d, m }` = 1 à 3 colonnes sur ordinateur / téléphone ; null si 1 × 1.
+      function newRow(c) {
+        var d = Math.min(3, Math.max(1, +c.d || 1)), m = Math.min(3, Math.max(1, +c.m || 1));
+        if (d === 1 && m === 1) return null;
+        var r = document.createElement("div"); r.className = "pxrow"; r.style.setProperty("--xd", d); r.style.setProperty("--xm", m); if (d > 1) r.classList.add("multi"); if (m > 1) r.classList.add("mmulti"); pgal.appendChild(r); return r;
+      }
       blocks.forEach(function (x) {
-        if (x.main) { // le film lui-même, ici (lecture à la main : il ne démarre pas tout seul en bas de page)
-          row = null; var mw = document.createElement("div"); mw.className = "pxmain"; mw.appendChild(pstage); pgal.appendChild(mw);
+        if (x.main) { // le film lui-même, ici (lecture à la main : il ne démarre pas tout seul en bas de page) ; avec `cols` il ouvre une rangée : les vidéos suivantes s'y rangent (Gus 08/12)
+          row = x.cols ? newRow(x.cols) : null; if (row) row.classList.add("hasmain"); var mw = document.createElement("div"); mw.className = "pxmain"; mw.appendChild(pstage); (row || pgal).appendChild(mw);
           var mv = pstage.querySelector("video"); if (mv) mv.pause();
           return;
         }
         if (x.stills && x.stills.length) row = null;
-        else if (x.cols) {
-          var d = Math.min(3, Math.max(1, +x.cols.d || 1)), m = Math.min(3, Math.max(1, +x.cols.m || 1));
-          if (d === 1 && m === 1) row = null;
-          else { row = document.createElement("div"); row.className = "pxrow"; row.style.setProperty("--xd", d); row.style.setProperty("--xm", m); if (d > 1) row.classList.add("multi"); if (m > 1) row.classList.add("mmulti"); pgal.appendChild(row); }
-        }
+        else if (x.cols) row = newRow(x.cols);
         if (x.stills && x.stills.length) {
           var g = document.createElement("div"); g.className = "pgrid"; pgal.appendChild(g);
+          // Colonnes d'un groupe de stills (admin, Gus 08/12) : `cols: { d, m }` = 1 à 4 colonnes sur ordinateur (3 par défaut), 1 à 3 sur téléphone (2 par défaut).
+          if (x.cols) { g.style.setProperty("--sd", Math.min(4, Math.max(1, +x.cols.d || 3))); g.style.setProperty("--sm", Math.min(3, Math.max(1, +x.cols.m || 2))); }
           x.stills.forEach(function (u, i) {
             var cr = cropOf(x.crop, u); // recadrage du groupe (ou propre à cette image), réglé dans l'admin
             var k = all.push(u) - 1, b = document.createElement("button"); crops[k] = cr;

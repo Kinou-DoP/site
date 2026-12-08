@@ -7,6 +7,7 @@ Note de tâche : à lire seulement quand la tâche touche ce sujet. Règles gén
 - `dps/<slug>.json` : `{ slug, name, hue, categories, clips, bundle?, open?, overrides?, showcase?, featuredName?, about, template? }`.
   `featuredName` : nom affiché de l'onglet FEATURED d'une fiche (renommé avec le crayon de « Modifier la sélection ») ; le code interne reste `FEATURED`, l'adresse aussi.
   `extras` peut contenir `{ main: true }` : place du film de la fiche parmi les lignes de dessous (absent ou en 1re place = en haut, comme avant) ; ignoré sans vidéo.
+  **Colonnes** (Gus 08/12) : `cols: { d, m }` = colonnes sur ordinateur / téléphone, sur une vidéo (1 à 3), sur `{ main: true, cols }` (la vidéo principale ouvre une rangée : les vidéos suivantes sans réglage s'y rangent, jusqu'à des stills ou une vidéo qui a le sien ; en 1re place avec `cols`, elle passe dans la galerie) et sur un groupe de stills (`d` 1 à 4, 3 par défaut ; `m` 1 à 3, 2 par défaut). Images du projet : `scols: { d, m }` (video club, `edits.json`, repris par `vcApply`).
   Clip : `{ title, sub ("Réal\nProd[\nco-DoP Nom]"), video (extrait 10 s sans son), full (film complet 1080p), img (vignette signée),
   cat, featured, featuredOrder, slate (id Slate), stills? }`. Un même film peut être dans plusieurs catégories (une entrée chacune).
 - `overrides[<id Slate>]` (corrections de l'admin, appliquées par-dessus le clip, toutes les clés sont copiées) : `title`, `sub`,
