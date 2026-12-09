@@ -331,7 +331,7 @@
   // Projet en images (Gus 02/12) : téléchargement des images du projet (une seule : directement ; plusieurs : un zip), même bouton « Download » que pour un film.
   // « Download all » : les films ET les images des projets en images (avant, les projets en images étaient oubliés dans le zip d'une bande mixte).
   function dlFiles(films) {
-    var l = []; films.forEach(function (it) { if (it.full) l.push(it.orig ? { title: it.title, full: it.orig, alt: [it.full], vext: fext(it.orig, ".mp4") } : it); else if (!it.video) stillFiles(it).forEach(function (x) { l.push(x); }); });
+    var l = []; films.forEach(function (it) { if (it.full) l.push(it.orig ? { title: it.title, full: it.orig, alt: [it.full], vext: fext(it.orig, ".mp4") } : it); else if (it.orig && it.video) l.push({ title: it.title, full: it.orig, vext: fext(it.orig, ".mp4") }); /* extrait importé : on télécharge son original */ else if (!it.video) stillFiles(it).forEach(function (x) { l.push(x); }); });
     return l;
   }
   function stillFiles(it) {
