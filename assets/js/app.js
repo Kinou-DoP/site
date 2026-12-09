@@ -939,6 +939,22 @@
     function stepPlayer(k) { if (playList.length > 1) openPlayer(playList[(playIdx + k + playList.length) % playList.length], true); }
     pprev.addEventListener("click", function () { stepPlayer(-1); });
     pnext.addEventListener("click", function () { stepPlayer(1); });
+    // Téléphone (Gus 09/12) : glisser le doigt sur les côtés passe au projet suivant / précédent, comme les flèches (comme dans la galerie photos du téléphone).
+    // Pas depuis la barre de lecture d'une vidéo (le bas de la vidéo sert à avancer dans le film), ni sur l'image agrandie (qui a son propre glisser), ni à deux doigts.
+    var pswipe = null, pswipeAt = 0;
+    player.addEventListener("touchstart", function (e) {
+      pswipe = null; if (e.touches.length !== 1 || plight.classList.contains("on") || playList.length < 2) return;
+      var t = e.touches[0], v = e.target.closest && e.target.closest("video, input");
+      if (v) { if (v.tagName === "INPUT") return; var r = v.getBoundingClientRect(); if (t.clientY > r.bottom - 64) return; }
+      pswipe = { x: t.clientX, y: t.clientY, t: Date.now() };
+    }, { passive: true });
+    player.addEventListener("touchend", function (e) {
+      var s0 = pswipe; pswipe = null; if (!s0 || !e.changedTouches.length) return;
+      var dx = e.changedTouches[0].clientX - s0.x, dy = e.changedTouches[0].clientY - s0.y;
+      if (Date.now() - s0.t > 800 || Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
+      pswipeAt = Date.now(); stepPlayer(dx < 0 ? 1 : -1);
+    });
+    player.addEventListener("click", function (e) { if (Date.now() - pswipeAt < 400) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
     // Bouton retour du téléphone / du navigateur : ferme l'image agrandie, puis le lecteur (pas la page).
     var pushed = 0, skipPop = 0;
     function pushStep(url) { history.pushState({ kinou: "player" }, "", url || undefined); pushed++; }

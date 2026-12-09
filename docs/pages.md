@@ -50,3 +50,5 @@ Note de tâche : à lire seulement quand la tâche touche ce sujet. Règles gén
   `roles` changent (« co-DoP Nom », « DoP Nom » si le chef op de la page a un rôle, puis « Rôle Nom » ; spotlight / fiction : `dps`).
   Accueil : vignette, titre (`film`), film complet. Fichier absent : le site sans retouches. Le recadrage (`crop`) reste celui des pages.
 - **Version live** (`live/` → `?live`) : vignettes qui jouent leur extrait en boucle ; toujours le cas sur téléphone (`liveOn`).
+
+Lecteur sur téléphone (09/12) : glisser le doigt à gauche / à droite (≥ 60 px, surtout horizontal) passe au projet suivant / précédent comme les flèches (`stepPlayer`, bloc « Téléphone » après `pnext`). Pas depuis le bas d'une vidéo (barre de lecture), pas sur l'image agrandie (qui a son propre glisser), pas à deux doigts ; un clic juste après le glisser est ignoré. Aucune animation ajoutée.
