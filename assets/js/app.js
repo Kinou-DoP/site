@@ -936,7 +936,15 @@
       });
     }
     var pprev = document.getElementById("pprev"), pnext = document.getElementById("pnext");
-    function stepPlayer(k) { if (playList.length > 1) openPlayer(playList[(playIdx + k + playList.length) % playList.length], true); }
+    function stepPlayer(k) { if (playList.length > 1) { openPlayer(playList[(playIdx + k + playList.length) % playList.length], true); slideIn(k); } }
+    // Mini animation (Gus 09/12) : le nouveau projet arrive en glissant du côté d'où l'on tire (suivant = depuis la droite), avec un léger fondu. Flèches et glisser du doigt.
+    function slideIn(k) {
+      if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      [player.querySelector(".pin"), pgal].forEach(function (el) {
+        if (!el || !el.animate || el.offsetParent === null) return;
+        el.animate([{ opacity: 0, transform: "translateX(" + (k > 0 ? 36 : -36) + "px)" }, { opacity: 1, transform: "none" }], { duration: 260, easing: "cubic-bezier(.2,.7,.2,1)" });
+      });
+    }
     pprev.addEventListener("click", function () { stepPlayer(-1); });
     pnext.addEventListener("click", function () { stepPlayer(1); });
     // Téléphone (Gus 09/12) : glisser le doigt sur les côtés passe au projet suivant / précédent, comme les flèches (comme dans la galerie photos du téléphone).

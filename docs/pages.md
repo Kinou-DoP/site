@@ -52,3 +52,4 @@ Note de tâche : à lire seulement quand la tâche touche ce sujet. Règles gén
 - **Version live** (`live/` → `?live`) : vignettes qui jouent leur extrait en boucle ; toujours le cas sur téléphone (`liveOn`).
 
 Lecteur sur téléphone (09/12) : glisser le doigt à gauche / à droite (≥ 60 px, surtout horizontal) passe au projet suivant / précédent comme les flèches (`stepPlayer`, bloc « Téléphone » après `pnext`). Pas depuis le bas d'une vidéo (barre de lecture), pas sur l'image agrandie (qui a son propre glisser), pas à deux doigts ; un clic juste après le glisser est ignoré. Aucune animation ajoutée.
+Animation (09/12, demandée par Gus) : en passant d'un projet à l'autre (glisser, flèches, clavier), le nouveau projet arrive en glissant de 36 px depuis le côté d'où l'on tire, avec un fondu, en 260 ms (`slideIn`, Web Animations) ; coupée si le système demande moins d'animations.

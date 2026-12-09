@@ -615,3 +615,4 @@ sur l'API GitHub (lecture/écriture des JSON) et les tokens.
 - 09/12 : retrait du téléchargement de l'original d'un extrait importé (un extrait n'a pas d'original).
 - 09/12 : `hovOnly` (edits.json) : extrait importé d'un projet de stills joué au survol seulement (galerie au clic).
 - 09/12 : lecteur sur téléphone : glisser sur les côtés = projet suivant / précédent (comme les flèches).
+- 09/12 : mini animation (glissement + fondu 260 ms) au passage d'un projet à l'autre dans le lecteur (autorisée par Gus).
