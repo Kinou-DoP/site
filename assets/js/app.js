@@ -802,7 +802,7 @@
       // Titre : propre à chaque page (Gus 25/11 : tout passe par le video club « sauf les noms des films ») ; le titre du video club ne vaut que pour les bandes.
       if (e.img) p.img = e.img;
       if (typeof e.full === "string" && e.full) p.full = e.full;
-      var sn = vcSnip(e, p.full); if (sn) p.video = sn;
+      var sn = vcSnip(e, p.full); if (sn) { p.video = sn; if (e.hovOnly && !p.full) p.nosnip = true; } // hovOnly : extrait importé d'un projet de stills, joué au survol seulement (la galerie reste au clic)
       var ex = e.extras;
       var same = ge && ex && ex.every(function (x) { return x.key; }) && ex.filter(function (x) { return !x.self; }).length === ge.length && ex.every(function (x) { return x.self || ge.some(function (g) { return g.key === x.key; }); });
       if (ge && p.extras && p.extras.length && p.extras.some(function (x) { return x.key; })) { // la page a sa liste (masquées, retirées) : les vidéos du lot y suivent le video club (titres, ordre) sauf ordre choisi sur la page (`extrasOrd`)
