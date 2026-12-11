@@ -41,3 +41,5 @@ Note de tâche : à lire seulement quand la tâche touche ce sujet. Règles gén
 - `client` + `cshow` (edits.json) : titre affiché « Client | Titre » (`dtitle`) sur le site (cartes, lecteur) et dans les bandes ; l'adresse d'un film garde le titre seul. `snip.parts` = montage de l'extrait (blocs bout à bout, joués via `snip.v`).
 - Client : `meta.json` (`films[<id Slate>].client`, robot) ou `client` dans `edits.json` ; affiché « Client | Titre » sauf `cshow: false`.
 
+
+`edits.json` : `hovOnly: true` (09/12) = l'extrait importé (`snipVideo`) d'un projet de stills ne joue qu'au survol ; `vcApply` pose `nosnip`, la galerie reste au clic.

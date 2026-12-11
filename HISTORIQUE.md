@@ -610,4 +610,11 @@ sur l'API GitHub (lecture/écriture des JSON) et les tokens.
 - 03/12 : bandes : « Produced by » devant la production dans le lecteur (comme « Directed by »).
 - 07/12 : bande, nom du chef op affiché deux fois quand la bande le listait de deux façons (avec et sans « , AFC ») : dédoublonné par adresse de page (`b/index.html`).
 - 07/12 : aperçu des bandes (`functions/_middleware.js`) : lit le fichier d'aperçu `data/b/` (sel `kinou-bande-og-v1`, 100 000 tours) au lieu de déchiffrer la bande (Cloudflare refuse 150 000 tours). En-tête de diagnostic `X-Apercu` quand il n'y a pas d'image.
+- 09/12 : grille des stills du lecteur (`.pgrid`) : images de formats différents (cinémascope / 4:3) centrées en hauteur sur leur ligne (`align-items: center`).
+- 09/12 : bandes (`b/index.html`) : un extrait importé (sans film entier) propose le téléchargement de son original (`orig`).
+- 09/12 : retrait du téléchargement de l'original d'un extrait importé (un extrait n'a pas d'original).
+- 09/12 : `hovOnly` (edits.json) : extrait importé d'un projet de stills joué au survol seulement (galerie au clic).
+- 09/12 : lecteur sur téléphone : glisser sur les côtés = projet suivant / précédent (comme les flèches).
+- 09/12 : mini animation (glissement + fondu 260 ms) au passage d'un projet à l'autre dans le lecteur (autorisée par Gus).
 - 08/12 : colonnes sous le film dès la vidéo principale et pour les stills (`app.js` : `newRow`, `--sd` / `--sm` sur `.pgrid`, `p.scols` pour les images du projet ; `.pxrow.hasmain` aligne les images par le bas). Admin : bouton de colonnes sur la vidéo principale, les groupes de stills et les images du projet.
+- 11/12 : fiche d'un film sur ordinateur : le synopsis se met sous les crédits, à gauche à côté des prix (il passait sous toute la colonne des prix, d'où un grand vide ; Gus). Téléphone inchangé.

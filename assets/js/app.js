@@ -802,7 +802,7 @@
       // Titre : propre à chaque page (Gus 25/11 : tout passe par le video club « sauf les noms des films ») ; le titre du video club ne vaut que pour les bandes.
       if (e.img) p.img = e.img;
       if (typeof e.full === "string" && e.full) p.full = e.full;
-      var sn = vcSnip(e, p.full); if (sn) p.video = sn;
+      var sn = vcSnip(e, p.full); if (sn) { p.video = sn; if (e.hovOnly && !p.full) p.nosnip = true; } // hovOnly : extrait importé d'un projet de stills, joué au survol seulement (la galerie reste au clic)
       var ex = e.extras;
       var same = ge && ex && ex.every(function (x) { return x.key; }) && ex.filter(function (x) { return !x.self; }).length === ge.length && ex.every(function (x) { return x.self || ge.some(function (g) { return g.key === x.key; }); });
       if (ge && p.extras && p.extras.length && p.extras.some(function (x) { return x.key; })) { // la page a sa liste (masquées, retirées) : les vidéos du lot y suivent le video club (titres, ordre) sauf ordre choisi sur la page (`extrasOrd`)
@@ -937,9 +937,33 @@
       });
     }
     var pprev = document.getElementById("pprev"), pnext = document.getElementById("pnext");
-    function stepPlayer(k) { if (playList.length > 1) openPlayer(playList[(playIdx + k + playList.length) % playList.length], true); }
+    function stepPlayer(k) { if (playList.length > 1) { openPlayer(playList[(playIdx + k + playList.length) % playList.length], true); slideIn(k); } }
+    // Mini animation (Gus 09/12) : le nouveau projet arrive en glissant du côté d'où l'on tire (suivant = depuis la droite), avec un léger fondu. Flèches et glisser du doigt.
+    function slideIn(k) {
+      if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      [player.querySelector(".pin"), pgal].forEach(function (el) {
+        if (!el || !el.animate || el.offsetParent === null) return;
+        el.animate([{ opacity: 0, transform: "translateX(" + (k > 0 ? 36 : -36) + "px)" }, { opacity: 1, transform: "none" }], { duration: 260, easing: "cubic-bezier(.2,.7,.2,1)" });
+      });
+    }
     pprev.addEventListener("click", function () { stepPlayer(-1); });
     pnext.addEventListener("click", function () { stepPlayer(1); });
+    // Téléphone (Gus 09/12) : glisser le doigt sur les côtés passe au projet suivant / précédent, comme les flèches (comme dans la galerie photos du téléphone).
+    // Pas depuis la barre de lecture d'une vidéo (le bas de la vidéo sert à avancer dans le film), ni sur l'image agrandie (qui a son propre glisser), ni à deux doigts.
+    var pswipe = null, pswipeAt = 0;
+    player.addEventListener("touchstart", function (e) {
+      pswipe = null; if (e.touches.length !== 1 || plight.classList.contains("on") || playList.length < 2) return;
+      var t = e.touches[0], v = e.target.closest && e.target.closest("video, input");
+      if (v) { if (v.tagName === "INPUT") return; var r = v.getBoundingClientRect(); if (t.clientY > r.bottom - 64) return; }
+      pswipe = { x: t.clientX, y: t.clientY, t: Date.now() };
+    }, { passive: true });
+    player.addEventListener("touchend", function (e) {
+      var s0 = pswipe; pswipe = null; if (!s0 || !e.changedTouches.length) return;
+      var dx = e.changedTouches[0].clientX - s0.x, dy = e.changedTouches[0].clientY - s0.y;
+      if (Date.now() - s0.t > 800 || Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
+      pswipeAt = Date.now(); stepPlayer(dx < 0 ? 1 : -1);
+    });
+    player.addEventListener("click", function (e) { if (Date.now() - pswipeAt < 400) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
     // Bouton retour du téléphone / du navigateur : ferme l'image agrandie, puis le lecteur (pas la page).
     var pushed = 0, skipPop = 0;
     function pushStep(url) { history.pushState({ kinou: "player" }, "", url || undefined); pushed++; }
@@ -1147,8 +1171,9 @@
       // Ordinateur : rien au-dessus des prix dans leur colonne → ils remontent à droite, à la hauteur des crédits (réal, prod), sous
       // les types du film s'il y en a (Gus 18/11 : même s'il y a des infos à gauche) ; année, durée, caméra… restent à gauche, sous
       // les crédits (`.pi-a` mis dans `.pcap`, à côté des prix). Téléphone et tablette : une colonne collée à gauche, prix juste sous les crédits.
+      var up = false;
       if (aw.length && !matchMedia("(max-width: 900px), (hover: none) and (pointer: coarse)").matches) {
-        ul.classList.add("pi-up"); var pt0 = pcap.querySelector(".ptypes");
+        up = true; ul.classList.add("pi-up"); var pt0 = pcap.querySelector(".ptypes");
         pcap.insertBefore(ul, pt0 ? pt0.nextSibling : pcap.firstChild); b = el2("div");
         if (a.children.length) { a.classList.add("pi-in"); pcap.appendChild(a); a = el2("div"); }
       }
@@ -1174,7 +1199,9 @@
           sy.appendChild(tg);
         }
         var fillSyn = function () { txt.textContent = ""; (lang === "en" ? en : fr).forEach(function (x) { txt.appendChild(el2("p", "", x)); }); };
-        fillSyn(); sy.appendChild(txt); pinfo.appendChild(sy);
+        fillSyn(); sy.appendChild(txt);
+        // Ordinateur, prix remontés à droite : le synopsis se met sous les crédits, à gauche, à côté des prix (sinon il passait sous toute la colonne des prix, d'où un grand vide ; Gus 11/12).
+        if (up) { sy.classList.add("pi-in"); pcap.appendChild(sy); } else pinfo.appendChild(sy);
       }
       pinfo.hidden = !pinfo.children.length;
     }
