@@ -1120,6 +1120,19 @@
       if (f.episodes) d = f.episodes + " episode" + (+f.episodes > 1 ? "s" : "") + (d ? " · " + d : "");
       return [f.year, d, f.ratio, f.platforms || (p.platforms || []).join(", ")].filter(Boolean);
     }
+    // Festivals et prix du plus important au moins important (Gus 16/12) : sert à l'ordre des prix dans la fiche d'un film (fillInfo).
+    // Chaque ligne est un motif (nom du festival sans accents, en minuscules) ; la place dans la liste = le rang. Pour changer l'ordre : déplacer une ligne.
+    var FEST_ORDER = [
+      /oscar|academy award/, /^(festival de )?cannes( film festival)?$/, /cannes(?!eries| lions)/, /berlinale|^berlin international film festival|internationale filmfestspiele/, /venise|venice|mostra.*cinema/,
+      /primetime emmy/, /international emmy/, /golden globe/, /bafta/, /^cesar|academie des cesar|cesar awards/, /european film award/,
+      /camerimage|plus camerimage/, /sundance/, /locarno/, /toronto|^tiff$/, /san sebastian|sebastian/, /louis.delluc/, /lumieres/,
+      /prix afc|afc award/, /magritte/, /spirit award/, /rotterdam|iffr/, /karlovy/, /tribeca/, /sxsw|south by southwest/, /telluride/, /slamdance/,
+      /sitges/, /busan/, /tokyo/, /cannes lions/, /effie/, /d&ad|d and ad/, /clio/, /one show/, /epica/, /eurobest/, /\blia\b|london international/,
+      /ida documentary|international documentary association/, /idfa/, /cinema du reel/, /visions du reel/, /hot docs/, /sheffield/,
+      /clermont/, /oberhausen/, /annecy/, /premiers plans/, /angouleme/, /series mania|canneseries/, /brive/, /cote court/,
+      /uk music video|mvas?\b/, /mtv/, /berlin music video/, /grammy/, /asc award|american society of cinematographers/, /bsc|british society of cinematographers/,
+      /psc|polish society of cinematographers/, /ji\.?hlava/, /krakow/, /mumbai/, /thessalon/, /seattle/, /bafici/, /bruxelles|brussels|briff/, /fifdh/, /carcassonne|film politique/
+    ];
     function fillInfo(p) {
       var f = p.info || {}, spec = specOf(p);
       pinfo.textContent = "";
@@ -1155,10 +1168,29 @@
           g.items.push(it);
         });
         var rank = { win: 0, nom: 1, sel: 2 };
+        // Ordre des festivals (Gus 16/12) : d'abord ceux où le film a au moins un prix, puis ceux où il n'a que des nominations, puis ceux où il n'a
+        // que des sélections ; dans chaque groupe, les festivals les plus importants d'abord (FEST_ORDER, liste ordonnée) ; un prix (ou une nomination)
+        // pour l'image fait remonter le festival (10 places pour un prix, 5 pour une nomination). Festival absent de la liste : après les autres,
+        // dans l'ordre d'arrivée.
+        var imgRe = /cinematograph|photograph|\bimage\b|\bdop\b|chef op/i;
+        function festRank(f) {
+          var n = String(f || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+          for (var i = 0; i < FEST_ORDER.length; i++) if (FEST_ORDER[i].test(n)) return i;
+          return FEST_ORDER.length;
+        }
+        groups.forEach(function (g, i) {
+          var tier = 2, bonus = 0;
+          g.items.forEach(function (it) {
+            if (it.kind === "win") tier = 0; else if (it.kind === "nom" && tier > 1) tier = 1;
+            if (imgRe.test(it.text) && it.kind !== "sel") bonus = Math.max(bonus, it.kind === "win" ? 10 : 5);
+          });
+          g.o = [tier, festRank(g.fest) - bonus, i];
+        });
+        groups.sort(function (a, b2) { return a.o[0] - b2.o[0] || a.o[1] - b2.o[1] || a.o[2] - b2.o[2]; });
         groups.forEach(function (g) {
           var li = el2("li", "aw");
           if (g.fest) { var fe = el2("span", "aw-fest", g.fest); fe.appendChild(el2("i", "", g.year)); li.appendChild(fe); }
-          g.items.slice().sort(function (a, b2) { return rank[a.kind] - rank[b2.kind]; }).forEach(function (it) {
+          g.items.slice().sort(function (a, b2) { return rank[a.kind] - rank[b2.kind] || (imgRe.test(a.text) ? 0 : 1) - (imgRe.test(b2.text) ? 0 : 1); }).forEach(function (it) {
             var r = el2("span", "aw-it " + it.kind);
             if (it.tag) r.appendChild(el2("b", "", it.tag));
             if (it.text) r.appendChild(document.createTextNode(it.text));

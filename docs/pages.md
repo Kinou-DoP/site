@@ -17,7 +17,7 @@ Note de tâche : à lire seulement quand la tâche touche ce sujet. Règles gén
   en images seulement) : colonnes à la forme de chaque photo (`renderPhotos`).
 - **Lecteur** (`openPlayer`) : verre dépoli, film complet, titre et crédits, types (Narrative : types Slate), **infos du film**
   (`fillInfo` : année | épisodes · durée | format | plateformes, STARRING, CAMERA / LENSES, synopsis FR / EN) et **prix** groupés
-  par festival (ordinateur : à droite, remontés à la hauteur des crédits, le synopsis restant à gauche sous les crédits ; téléphone / tablette : une colonne), puis `extras` (galeries,
+  par festival, triés : prix d'abord, puis nominations, puis sélections, les festivals importants en premier (liste `FEST_ORDER` dans `app.js`), le prix d'image en tête (ordinateur : à droite, remontés à la hauteur des crédits, le synopsis restant à gauche sous les crédits ; téléphone / tablette : une colonne), puis `extras` (galeries,
   vidéos en 1 à 3 colonnes). Flèches ‹ › en bas, clavier, Échap ; le bouton retour du téléphone ferme d'abord le lecteur.
 - **Spotlight** : page de films de plusieurs chefs op, onglet ALL puis catégories (types de contenu Slate), « DoP Nom » cliquable,
   extraits toujours en boucle. **Fiction** : NEW RELEASES (9 au plus, les plus anciens passent seuls en PAST), COMING SOON (passe seul
