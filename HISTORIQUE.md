@@ -622,3 +622,4 @@ sur l'API GitHub (lecture/écriture des JSON) et les tokens.
 - 16/12 : aperçus de liens (WhatsApp, mail…) : `functions/_middleware.js` ne répondait qu'aux requêtes `Accept: text/html` ; les robots d'aperçu envoient souvent `*/*` et recevaient la page sans balises Open Graph. Accepté aussi (sauf `/api/`).
 - 16/12 : aperçu des bandes : `functions/_middleware.js` lit `jpg` (JPEG 1200×630 fait par l'admin) avant la vignette WebP (WhatsApp ne lit pas le WebP).
 - 16/12 : bande d'un seul film sur téléphone : contenu remonté sous l'en-tête (plus centré verticalement) (`b/index.html`, `#player.single`).
+- 16/12 — Bande d'un film seul sur téléphone : « cinematographers » collé à droite (la case vide de l'en-tête est masquée ≤ 560 px).
