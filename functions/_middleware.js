@@ -111,7 +111,8 @@ async function bandFirst(code) { // fichier d'aperçu à part (data/b/<empreinte
 export async function onRequest({ request, next }) {
   try {
     const url = new URL(request.url), seg = url.pathname.split("/").filter(Boolean).map(decodeURIComponent);
-    if (request.method !== "GET" || !seg.length || /\./.test(seg[seg.length - 1]) || !(request.headers.get("Accept") || "").includes("text/html")) return next();
+    const acc = request.headers.get("Accept") || "*/*"; // les robots d'aperçu (WhatsApp, Facebook, Slack…) envoient souvent « */* » et non « text/html » (Gus 16/12 : pas d'image d'aperçu)
+    if (request.method !== "GET" || !seg.length || seg[0] === "api" || /\./.test(seg[seg.length - 1]) || !(acc.includes("text/html") || acc.includes("*/*"))) return next();
     // Bande : b/<code>
     if (seg[0] === "b" && /^[a-z0-9]{9}$/i.test(seg[1] || "") && seg.length === 2) {
       let why = ""; const [res, band] = await Promise.all([next(), bandFirst(seg[1].toLowerCase()).catch((e) => { why = String(e && e.message || e).slice(0, 80); return null; })]);
