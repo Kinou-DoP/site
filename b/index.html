@@ -187,6 +187,7 @@
   #player.single { position: relative; inset: auto; z-index: 1; min-height: calc(100vh - 100px); overflow: visible; padding-top: 32px; opacity: 1; visibility: visible; animation: rise .7s cubic-bezier(.2, .7, .2, 1) backwards; }
   #player.single:not(.has-stills) .pin { margin: auto 0; }
   #player.single .pfade { display: none; }
+  @media (max-width: 700px) { #player.single { min-height: 0; } #player.single:not(.has-stills) .pin { margin: 0; } } /* téléphone : le film seul sous l'en-tête, pas centré dans toute la hauteur (Gus 16/12) */
   #player.single .pgal { padding-bottom: 6vh; }
   .bdesc { margin: 24px 32px 0; }
   /* « Plein écran en haut » (Gus 24/11, comme le Full Bleed de Slate) : le film en grand, son extrait qui joue, titre et crédits dessus. */
