@@ -105,7 +105,7 @@ async function bandFirst(code) { // fichier d'aperçu à part (data/b/<empreinte
   const f = await getJSON("b/" + id + ".json");
   const key = await crypto.subtle.importKey("raw", b.slice(16, 48), "AES-GCM", false, ["decrypt"]);
   const d = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64u8(f.iv) }, key, b64u8(f.d))));
-  return { title: d.title || "", img: d.img ? ourImage(d.img) : "", bundle: false };
+  return { title: d.title || "", img: d.jpg || (d.img ? ourImage(d.img) : ""), bundle: false }; // jpg = aperçu JPEG 1200×630 fabriqué par l'admin (WhatsApp ne lit pas le WebP)
 }
 
 export async function onRequest({ request, next }) {
