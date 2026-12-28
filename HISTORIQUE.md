@@ -625,3 +625,4 @@ sur l'API GitHub (lecture/écriture des JSON) et les tokens.
 - 16/12 — Bande d'un film seul sur téléphone : « cinematographers » collé à droite (la case vide de l'en-tête est masquée ≤ 560 px).
 - 21/12 — Lien « press » retiré de l'en-tête et du menu téléphone en attendant la page (remettre les deux lignes `data-soon` de index.html).
 - 28/12 — Préparation de kinou.fr : lecture des données par les fonctions Cloudflare aussi sur kinou.fr (`ON_CF`), aperçus de liens en kinou.fr (`SITE_URL`), anciennes adresses Squarespace redirigées (`_redirects`).
+- 28/12 — Accueil : la révélation circulaire d'un film à l'autre a un bord doux (masque dégradé animé par `--r` / `@property` au lieu de `clip-path: circle`, flou ≈ 11vmax ; `.slide` dans main.css). Même durée et même courbe.

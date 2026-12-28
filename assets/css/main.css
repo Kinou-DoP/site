@@ -95,11 +95,14 @@ body.closing li a { transition: opacity .3s .7s; }
   .feed { grid-template-columns: 1fr; gap: 36px; }
   .feed.gallery { gap: 4px; }
 }
+@property --r { syntax: "<length>"; inherits: false; initial-value: 0vmax; } /* rayon de la révélation circulaire des films de l'accueil (.slide) */
 /* Attention : cette règle #home n'est volontairement pas refermée ici. Les règles qui suivent
    (.slide, .info, .name…) y sont imbriquées (CSS nesting) jusqu'à la } isolée plus bas. Ne pas corriger. */
 #home { position: fixed; inset: 0; z-index: 1; font-family: var(--kinou-sans); font-weight: 400; transition: opacity .5s ease, visibility .5s;
-.slide { position: fixed; inset: 0; z-index: 1; clip-path: circle(0% at 100% 100%); overflow: hidden; background: var(--kinou-bg); pointer-events: none; }
-.slide.leaving, .slide.on { clip-path: circle(150% at 100% 100%); transition: clip-path 1.15s cubic-bezier(.77, 0, .18, 1); }
+.slide { --r: 0vmax; position: fixed; inset: 0; z-index: 1; overflow: hidden; background: var(--kinou-bg); pointer-events: none;
+    /* Révélation circulaire à bord doux (Gus 28/12 : le rond avait des bords trop nets) : masque dégradé dont le rayon --r grandit ; flou du bord ≈ 11vmax. */
+    -webkit-mask-image: radial-gradient(circle at 100% 100%, #000 calc(var(--r) - 11vmax), transparent var(--r)); mask-image: radial-gradient(circle at 100% 100%, #000 calc(var(--r) - 11vmax), transparent var(--r)); }
+.slide.leaving, .slide.on { --r: 140vmax; transition: --r 1.15s cubic-bezier(.77, 0, .18, 1); }
 .slide.leaving { z-index: 2; }
 .in { position: absolute; inset: 0; transform: scale(1.2); transition: transform 1.6s cubic-bezier(.2, .7, .2, 1), filter 1.15s ease; }
 .slide.on .in { transform: none; }
