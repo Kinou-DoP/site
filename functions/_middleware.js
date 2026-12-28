@@ -1,8 +1,7 @@
 // Aperçus de liens (WhatsApp, iMessage, Slack, mail…) : les robots qui fabriquent l'aperçu ne lisent pas le JavaScript, il faut les balises
 // Open Graph dans le HTML (Gus 03/12). Image de l'aperçu = la vignette du 1er projet de l'onglet partagé (page d'un chef op, spotlight,
 // fiction) ou de la bande ; elle suit les changements (lue dans les données à chaque visite, mise en cache 5 min).
-//   - /<chef-op>/<onglet>[/<film>], /spotlight/…, /fiction/… : page d'aperçu fabriquée ici, qui renvoie aussitôt vers le site (#<chemin>) ;
-//   - /<chef-op>/ seul : inchangé (page <slug>/index.html de tools/share-pages.mjs : portrait) ;
+//   - /<chef-op>[/<onglet>[/<film>]], /spotlight/…, /fiction/…, /contact/, /cinematographers/ : le site lui-même avec ses balises et son texte (seoPage) ;
 //   - /b/<code> : la page des bandes, avec les balises ajoutées (bande sans mot de passe seulement : sinon rien n'est révélé).
 // Les règles de choix du film (onglets, ordre, fiction new / soon / past) reprennent celles de assets/js/app.js (register, spotToDP, ficToDP).
 const DATA = "https://raw.githubusercontent.com/Kinou-DoP/admin/main/data/";
@@ -86,15 +85,36 @@ function thumbOf(c, d, edits) {
   return ourImage(e.img || ov.img || c.img);
 }
 
-function previewPage(origin, path, title, image, desc) {
-  const url = origin + "/" + path;
-  return '<!doctype html>\n<html lang="fr"><head><meta charset="utf-8">\n<title>' + esc(title) + " — kinou</title>\n" +
-    '<meta property="og:site_name" content="kinou">\n<meta property="og:type" content="website">\n<meta property="og:title" content="' + esc(title) + '">\n' +
-    (desc ? '<meta property="og:description" content="' + esc(desc) + '">\n' : "") + '<meta property="og:url" content="' + esc(url) + '">\n' +
-    (image ? '<meta property="og:image" content="' + esc(image) + '">\n<meta name="twitter:card" content="summary_large_image">\n' : "") +
-    '<link rel="canonical" href="' + esc(url) + '">\n<script>location.replace("/" + location.search + "#' + path.replace(/[^a-z0-9\/-]/gi, "") + '");</script>\n</head><body></body></html>\n';
+// ---- Référencement (Gus 28/12) : chaque page du site est une vraie page (celle du site, index.html), avec son titre, sa description, son
+// adresse de référence sur kinou.fr et, pour les robots sans JavaScript, son texte (bio, films, liens). Fabriquée à la demande
+// depuis les données de l'admin : toujours à jour. (Les <slug>/index.html de tools/share-pages.mjs ne servent plus qu'à GitHub Pages.)
+export const SITE_URL = "https://kinou.fr/";
+const STATIC = { spotlight: "Spotlight", fiction: "Fiction", contact: "Contact", cinematographers: "Cinematographers" };
+const DESC = {
+  spotlight: "A selection of commercials, music videos and art films shot by the cinematographers represented by kinou.",
+  fiction: "Feature films, series, documentaries and short films shot by the cinematographers represented by kinou.",
+  contact: "Contact kinou, cinematographers agency based in Paris.",
+  cinematographers: "All the directors of photography represented by kinou, cinematographers agency based in Paris."
+};
+const shortText = (s) => { s = String(s).replace(/\s+/g, " ").trim(); return s.length <= 160 ? s : s.slice(0, 157).replace(/\s+\S*$/, "") + "…"; };
+const paragraphs = (b) => [].concat(b || []).map((x) => String(x).trim()).filter(Boolean);
+
+async function seoPage(env, origin, m) {
+  const r = await env.ASSETS.fetch(new Request(origin + "/"));
+  if (!r.ok) return null;
+  const url = SITE_URL + m.path + "/";
+  const head = "<title>" + esc(m.title) + "</title>\n" +
+    '<meta name="description" content="' + esc(m.desc) + '">\n<meta property="og:site_name" content="kinou">\n<meta property="og:type" content="website">\n' +
+    '<meta property="og:title" content="' + esc(m.ogTitle) + '">\n<meta property="og:description" content="' + esc(m.ogDesc || m.desc) + '">\n<meta property="og:url" content="' + esc(url) + '">\n' +
+    (m.image ? '<meta property="og:image" content="' + esc(m.image) + '">\n<meta name="twitter:card" content="summary_large_image">\n' : "") +
+    '<link rel="canonical" href="' + esc(url) + '">\n' +
+    (m.ld ? '<script type="application/ld+json">' + JSON.stringify(m.ld).replace(/</g, "\\u003c") + "</script>\n" : "");
+  const page = (await r.text())
+    .replace(/<!--seo-->[\s\S]*?<!--\/seo-->/, () => head)
+    .replace(/(href|src)="assets\//g, '$1="/assets/')
+    .replace(/<body([^>]*)>/, (all) => all + "\n<noscript>" + m.body + "</noscript>");
+  return new Response(page, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=0, must-revalidate" } });
 }
-const html = (body) => new Response(body, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=" + TTL } });
 
 // ---- Bandes : même déchiffrement que b/index.html (bande sans mot de passe) ----
 const b64u8 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
@@ -108,7 +128,9 @@ async function bandFirst(code) { // fichier d'aperçu à part (data/b/<empreinte
   return { title: d.title || "", img: d.jpg || (d.img ? ourImage(d.img) : ""), bundle: false }; // jpg = aperçu JPEG 1200×630 fabriqué par l'admin (WhatsApp ne lit pas le WebP)
 }
 
-export async function onRequest({ request, next }) {
+const origin = (request) => new URL(request.url).origin;
+
+export async function onRequest({ request, next, env }) {
   try {
     const url = new URL(request.url), seg = url.pathname.split("/").filter(Boolean).map(decodeURIComponent);
     const acc = request.headers.get("Accept") || "*/*"; // les robots d'aperçu (WhatsApp, Facebook, Slack…) envoient souvent « */* » et non « text/html » (Gus 16/12 : pas d'image d'aperçu)
@@ -122,19 +144,45 @@ export async function onRequest({ request, next }) {
       const out = new HTMLRewriter().on("head", { element(e) { e.append(meta, { html: true }); } }).transform(res);
       out.headers.set("Cache-Control", "public, max-age=" + TTL); return out;
     }
-    const slug = seg[0].toLowerCase(), tab = seg[1] || "", filmSeg = seg[2] || "";
-    if (!tab && slug !== "spotlight" && slug !== "fiction") return next(); // la page d'un chef op seule garde son aperçu (portrait)
-    if (/^(feed|grid|grille|colonne|about)$/i.test(tab)) return next();
-    const multi = slug === "spotlight" || slug === "fiction";
-    if (!multi) { const idx = await getJSON("dps/index.json"); const dp = (idx.dps || []).filter((x) => x.slug === slug)[0]; if (!dp || dp.hidden) return next(); }
-    const fic = slug === "fiction", raw = await getJSON(multi ? slug + ".json" : "dps/" + slug + ".json");
-    const d = slug === "spotlight" ? fromSpot(raw) : fic ? fromFic(raw) : fromDP(raw);
-    const list = tabClips(d, tab, fic); if (!list) return next();
-    let edits = null; try { const e = await getJSON("bibli/edits.json"); edits = e.films || e; } catch (e) {}
-    const pick = (filmSeg && list.filter((c) => filmSlug(c) === filmSeg.toLowerCase())[0]) || list[0];
-    const name = multi ? (fic ? "Fiction" : "Spotlight") : String(raw.name || slug);
-    const image = pick ? thumbOf(pick, d, edits) : "";
-    const title = filmSeg && pick ? (pick.title || name) + " — " + name : name;
-    return html(previewPage(url.origin, seg.map((x) => x.toLowerCase()).join("/"), title, image, multi ? "kinou" : "Cinematographer · kinou"));
+    const slug = seg[0].toLowerCase(), tab = (seg[1] || "").toLowerCase(), filmSeg = (seg[2] || "").toLowerCase();
+    const multi = slug === "spotlight" || slug === "fiction", listPage = slug === "contact" || slug === "cinematographers";
+    let idx = null, dp = null;
+    if (!multi && slug !== "contact") idx = await getJSON("dps/index.json");
+    const shown = idx ? (idx.dps || []).filter((x) => !x.hidden) : [];
+    if (!multi && !listPage) { dp = shown.filter((x) => x.slug === slug)[0]; if (!dp) return next(); }
+
+    const m = { path: slug, image: "", body: "" };
+    if (listPage) {
+      if (tab) return next();
+      m.title = STATIC[slug] + " — kinou"; m.ogTitle = STATIC[slug]; m.ogDesc = "kinou"; m.desc = DESC[slug];
+      m.body = "<h1>" + STATIC[slug] + "</h1><p>" + esc(m.desc) + "</p>" +
+        (slug === "cinematographers" ? "<ul>" + shown.map((x) => '<li><a href="/' + esc(x.slug) + '/">' + esc(x.name) + "</a></li>").join("") + "</ul>" : "");
+    } else {
+      const raw = await getJSON(multi ? slug + ".json" : "dps/" + slug + ".json");
+      const d = slug === "spotlight" ? fromSpot(raw) : slug === "fiction" ? fromFic(raw) : fromDP(raw);
+      const plain = !tab || /^(feed|grid|grille|colonne|about)$/.test(tab);
+      const list = tabClips(d, plain ? "" : tab, slug === "fiction");
+      // Ancienne adresse Squarespace d'un film (/<chef-op>/<film>) : renvoi vers la page du chef op.
+      if (!list) return Response.redirect(origin(request) + "/" + slug + "/", 301);
+      let edits = null; try { const e = await getJSON("bibli/edits.json"); edits = e.films || e; } catch (e) {}
+      const pick = (filmSeg && list.filter((c) => filmSlug(c) === filmSeg)[0]) || list[0];
+      const name = multi ? STATIC[slug] : String(raw.name || dp.name), short = name.split(",")[0];
+      const about = raw.about || {}, bio = paragraphs(about.bioEn || about.bio);
+      const films = d.clips.filter((c) => !(d.ov[c.slate] && d.ov[c.slate].hidden)).map((c) => String(c.title || "").trim()).filter((x, i, a) => x && a.indexOf(x) === i);
+      const thumb = pick ? thumbOf(pick, d, edits) : "";
+      const portrait = about.og || about.img, photo = portrait ? (/^https?:/.test(portrait) ? portrait : DATA + "dps/" + portrait) : "";
+      m.title = (multi ? name : short + ", cinematographer") + " — kinou";
+      m.ogTitle = filmSeg && pick ? (pick.title || name) + " — " + name : name;
+      m.ogDesc = multi ? "kinou" : "Cinematographer · kinou";
+      m.desc = multi ? DESC[slug] : shortText(bio[0] || name + ", director of photography represented by kinou, cinematographers agency based in Paris.");
+      m.image = tab ? thumb : photo || thumb;
+      if (!multi) m.ld = { "@context": "https://schema.org", "@type": "Person", name: short, jobTitle: "Director of Photography", url: SITE_URL + slug + "/",
+        image: photo || undefined, sameAs: [about.website, about.instagram].filter((x) => /^https?:/.test(x || "")),
+        worksFor: { "@type": "Organization", name: "kinou", url: SITE_URL } };
+      m.body = "<h1>" + esc(name) + "</h1>" + (multi ? "<p>" + esc(m.desc) + "</p>" : "<p>Cinematographer · kinou</p>" + bio.map((x) => "<p>" + esc(x) + "</p>").join("")) +
+        (films.length ? "<h2>Films</h2><ul>" + films.map((x) => "<li>" + esc(x) + "</li>").join("") + "</ul>" : "") + '<p><a href="/cinematographers/">All cinematographers</a></p>';
+    }
+    const res = await seoPage(env, origin(request), m);
+    return res || next();
   } catch (e) { return next(); }
 }

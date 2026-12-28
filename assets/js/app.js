@@ -94,7 +94,7 @@
   // Donnees JSON : publiees par l'admin (repo Kinou-DoP/admin), lues ici par le site officiel et la beta.
   // Sur Netlify : via /api/data du site (qui les lit dans GitHub). Ailleurs (GitHub Pages, en local) : directement dans le dépôt
   // admin public (raw.githubusercontent.com, cache 5 min) — les fonctions Netlify de la beta sont coupées (« Usage exceeded », 30/10).
-  var ON_NETLIFY = /(^|\.)netlify\.app$|(^|\.)kinou\.fr$/.test(location.hostname);
+  var ON_NETLIFY = /(^|\.)netlify\.app$/.test(location.hostname);
   var DATA_BASE = ON_NETLIFY ? "/api/data/" : "https://raw.githubusercontent.com/Kinou-DoP/admin/main/data/";
   // Cloudflare Pages (essai, 16/11) : fiches JSON lues par la fonction /api/data du site (functions/), toujours à jour
   // (dernier commit de l'admin) ; images et CV restent lus directement dans le dépôt (pas d'appel de fonction pour eux).
@@ -510,7 +510,7 @@
       if (view) return;
       var parts = split(o.text);
       view = { o: o, main: parts.main, t0: o.instant ? 0 : Date.now() };
-      document.title = parts.main + " — kinou";
+      document.title = parts.main + (/^(spotlight|fiction|contact|press)$/.test(o.slug) ? "" : ", cinematographer") + " — kinou";
       // D'une page à l'autre (chef op → spotlight) : les onglets étaient encore affichés ; on les cache tout de suite
       // pour qu'ils reviennent à la fin de l'animation du nouveau titre.
       cats.style.transition = "none"; cats.style.opacity = "0"; void cats.offsetWidth; cats.style.transition = cats.style.opacity = "";
@@ -545,7 +545,7 @@
       if (!rect || !rect.width) instant = true; // spotlight ouvert par l'adresse, ou lien caché (menu du téléphone)
       // Le titre garde sa place pendant qu'il s'efface (spotlight, fiction, contact : à gauche ; sinon il sautait à droite).
       var hr = hero.getBoundingClientRect(); hero.style.left = hr.left + "px"; hero.style.width = hr.width + "px"; hero.style.right = "auto";
-      view = null; document.body.classList.remove("spot", "fic", "cpage"); document.title = "kinou"; cats.style.transitionDelay = "";
+      view = null; document.body.classList.remove("spot", "fic", "cpage"); document.title = "kinou — cinematographer agency, Paris"; cats.style.transitionDelay = "";
       var f = hero.querySelector(".n").getBoundingClientRect();
       hero.classList.remove("ready");
       document.body.classList.remove("viewing");

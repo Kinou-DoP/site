@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /test-video/
+Disallow: /reference/
+
+Sitemap: https://kinou.fr/sitemap.xml
