@@ -632,3 +632,4 @@ sur l'API GitHub (lecture/écriture des JSON) et les tokens.
 - 28/12 — Mise en production : branche de production Cloudflare passée de `beta` à `main`.
 - 28/12 — kinou.fr et www.kinou.fr en ligne sur Cloudflare Pages (fin du site Squarespace).
 - 28/12 — Icône d'onglet (diaphragme kinou sur rond blanc) : `favicon.ico`, `assets/img/`.
+- 28/12 — Liste des chefs op : le film dont l'extrait joue au survol du nom (et en fond de la roulette téléphone) se choisit dans l'admin (`listFilm` de la fiche = id du film ; `listFilm(slug)` dans app.js) ; sans choix = le 1er FEATURED qui a un extrait, comme avant.
