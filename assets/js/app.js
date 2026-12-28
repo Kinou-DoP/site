@@ -464,12 +464,23 @@
         var f = d && listFilm(slug);
         if (!f) { showBg(a); return; } // pas de fiche ou pas d'extrait : image s'il y en a une
         if (bgvid.dataset.src !== f.video) { bgvid.src = f.video; bgvid.dataset.src = f.video; }
-        bgvid.style.setProperty("--z", f.zoom > 1 ? f.zoom : 1); if (f.phoneZoom !== undefined) bgvid.style.setProperty("--zm", f.phoneZoom); else bgvid.style.removeProperty("--zm"); // zoom téléphone séparé (admin) bgvid.style.setProperty("--zp", f.zoomPos || "50% 50%"); bgvid.style.setProperty("--pp", (f.phoneX !== undefined ? f.phoneX : 50) + "%"); // cadrage téléphone (admin)
+        bgvid.style.setProperty("--z", f.zoom > 1 ? f.zoom : 1);
+        if (f.phoneZoom !== undefined) bgvid.style.setProperty("--zm", f.phoneZoom); else bgvid.style.removeProperty("--zm"); // zoom téléphone séparé (admin)
+        bgvid.style.setProperty("--zp", f.zoomPos || "50% 50%");
+        bgvid._xs = f.phoneXs && f.phoneXs.length ? f.phoneXs : null; bgvid._x0 = f.phoneX !== undefined ? f.phoneX : 50; bgPan(); // cadrage téléphone (admin) ; points de cadrage = autre position à partir d'un instant
         try { bgvid.currentTime = 0; } catch (e) {}
         bgvid.onplaying = function () { if (bgWanted(a)) bgvid.classList.add("on"); };
         var pr = bgvid.play(); if (pr && pr.catch) pr.catch(function () {});
       });
     }
+    // Cadrage téléphone qui change dans l'extrait (admin : `phoneXs` = [{ t, x }], t en secondes depuis le début de l'extrait) : position de départ `phoneX`, puis la dernière position dont l'instant est passé.
+    function bgPan() {
+      var x = bgvid._x0, t = bgvid.currentTime || 0;
+      if (bgvid._xs) bgvid._xs.forEach(function (q) { if (t >= q.t - .02) x = q.x; });
+      bgvid.style.setProperty("--pp", x + "%");
+    }
+    bgvid.addEventListener("timeupdate", bgPan); bgvid.addEventListener("seeked", bgPan);
+    if (bgvid.requestVideoFrameCallback) (function cb() { bgvid.requestVideoFrameCallback(cb); bgPan(); })(); // à l'image près (le timeupdate est trop lent pour tomber sur la coupe)
     // Le fond suit le nom survolé, focalisé, ou au centre de la roulette (téléphone).
     var roulSel = null;
     function bgWanted(a) { return a.matches(":hover") || a === document.activeElement || a.dataset.view === roulSel; }
