@@ -16,9 +16,9 @@ Note de tâche : à lire seulement quand la tâche touche ce sujet. Règles gén
 - **Slate** héberge les vidéos (CloudFront `d1ko11x0ybxl0h`) et les images (`images.slatecdn.net`, URLs signées). Depuis le 17/11
   Slate refuse les demandes sans User-Agent (`UA` dans `slate.mjs`). Si `images.slatecdn.net` tombe, `slateRaw` / `loadImg` chargent
   l'original sur S3 (adresse en base64 dans l'URL signée). Étude en cours pour remplacer Slate : dépôt notes.
-- **À faire pour la mise en production** : brancher kinou.fr sur Cloudflare (DNS chez OVH), vignettes réduites (`IMG_CDN` / `thumb()`
-  vers le redimensionnement de Cloudflare), `SITE_URL` de `tools/share-pages.mjs`, mentions légales (hébergeur), puis validation
-  de Gus et fusion dans `main`.
+- **Mise en production (kinou.fr)** : domaine chez OVH (mails chez Microsoft 365), DNS chez Cloudflare (28/12), tout le mail en
+  « DNS only ». Reste : validation, fusion `beta` → `main`, branche de production Cloudflare = `main`, domaines `kinou.fr` et
+  `www.kinou.fr` sur le projet, puis `SITE_PAGES` / `SITE_VIEW` de l'admin. Anciennes adresses Squarespace : `_redirects`.
 - **Vidéos depuis Amazon** (25/11) : tous les fichiers de Slate sont copiés sur notre CloudFront `d3toxii6rvamjf.cloudfront.net`
   (même chemin que `d1ko11x0ybxl0h`). `app.js` et `b/index.html` (et l'admin) changent l'adresse au moment de jouer (setter `src`
   des `<video>`), repli automatique sur Slate si le fichier manque. Les données gardent l'adresse Slate.

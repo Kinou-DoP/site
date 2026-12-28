@@ -624,3 +624,4 @@ sur l'API GitHub (lecture/écriture des JSON) et les tokens.
 - 16/12 : bande d'un seul film sur téléphone : contenu remonté sous l'en-tête (plus centré verticalement) (`b/index.html`, `#player.single`).
 - 16/12 — Bande d'un film seul sur téléphone : « cinematographers » collé à droite (la case vide de l'en-tête est masquée ≤ 560 px).
 - 21/12 — Lien « press » retiré de l'en-tête et du menu téléphone en attendant la page (remettre les deux lignes `data-soon` de index.html).
+- 28/12 — Préparation de kinou.fr : lecture des données par les fonctions Cloudflare aussi sur kinou.fr (`ON_CF`), aperçus de liens en kinou.fr (`SITE_URL`), anciennes adresses Squarespace redirigées (`_redirects`).
