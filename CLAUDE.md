@@ -23,7 +23,7 @@ lues dans le dépôt `Kinou-DoP/admin`. On parle à Gus en français, en le tuto
 ## L'essentiel
 - On travaille sur **`beta`** (`git checkout beta` avant tout). `main` = production, **en ligne sur https://kinou.fr depuis le 28/12** :
   **jamais de fusion `beta` → `main` sans validation explicite de Gus**.
-- Beta en ligne ~1 min après un push : https://kinou-dop.github.io/site/ et https://kinou-4tv.pages.dev/ (fonctions Cloudflare).
+- Beta en ligne ~1 min après un push : https://kinou-dop.github.io/site/ et https://beta.kinou-4tv.pages.dev/ (fonctions Cloudflare ; `kinou-4tv.pages.dev` sans préfixe = production).
   Netlify n'est plus utilisé (bloqué) ; `netlify/functions/slate.mjs` reste la bibliothèque de lecture de Slate.
 - À chaque modification de `main.css` ou `app.js` : mettre à jour `?v=` dans `index.html` (date-heure).
 - `app.js` (~140 Ko) et `main.css` : **ne jamais les lire en entier** : chercher (grep) puis lire le passage.
