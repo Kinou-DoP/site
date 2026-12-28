@@ -22,6 +22,9 @@ Note de tâche : à lire seulement quand la tâche touche ce sujet. Règles gén
 - **Référencement** (28/12) : sur Cloudflare, `functions/_middleware.js` sert le site lui-même (`index.html`, bloc `<!--seo-->`
   remplacé) aux adresses des pages, avec titre, description, `canonical` kinou.fr et texte `<noscript>` ; `functions/sitemap.xml.js`,
   `robots.txt`. Les `<slug>/index.html` du robot ne servent plus qu'à GitHub Pages. Après la mise en ligne : Google Search Console.
+- **À optimiser plus tard, d'un coup** (Gus 28/12, pas urgent) : sur kinou.fr, une partie des vidéos de notre CloudFront arrive
+  sans `Cache-Control` (10 réponses sur 16 sur la page de Franck Noëll ; les images et les autres vidéos ont `max-age` 1 an) ;
+  regarder aussi le poids du préchargement des extraits (~63 Mo sur cette page).
 - **Vidéos depuis Amazon** (25/11) : tous les fichiers de Slate sont copiés sur notre CloudFront `d3toxii6rvamjf.cloudfront.net`
   (même chemin que `d1ko11x0ybxl0h`). `app.js` et `b/index.html` (et l'admin) changent l'adresse au moment de jouer (setter `src`
   des `<video>`), repli automatique sur Slate si le fichier manque. Les données gardent l'adresse Slate.
