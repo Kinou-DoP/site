@@ -111,6 +111,7 @@ async function seoPage(env, origin, m) {
     (m.ld ? '<script type="application/ld+json">' + JSON.stringify(m.ld).replace(/</g, "\\u003c") + "</script>\n" : "");
   const page = (await r.text())
     .replace(/<!--seo-->[\s\S]*?<!--\/seo-->/, () => head)
+    .replace(/<!--seo-body-->[\s\S]*?<!--\/seo-body-->\n?/, "")
     .replace(/(href|src)="assets\//g, '$1="/assets/')
     .replace(/<body([^>]*)>/, (all) => all + "\n<noscript>" + m.body + "</noscript>");
   return new Response(page, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=0, must-revalidate" } });
