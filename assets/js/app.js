@@ -450,20 +450,37 @@
     }
     // Fond video : extrait (snippet Slate) du premier film FEATURED du chef op, s'il a une fiche.
     var bgvid = document.getElementById("bgvid");
+    // Film dont l'extrait joue au survol du nom dans la liste (et en fond de la roulette) : celui choisi dans l'admin (`listFilm` de la fiche), sinon le 1er FEATURED qui a un extrait (Gus 28/12).
+    function listFilm(slug) {
+      var l = (WORK[slug] || []).filter(function (p) { return p.f && p.video; }).sort(function (x, y) { return (x.fo || 0) - (y.fo || 0); }), w = LISTF[slug];
+      var ch = w !== undefined && (WORK[slug] || []).filter(function (p) { return String(p.slate) === String(w) && p.video; })[0]; // choisi dans l'admin : n'importe quel film de la fiche qui a un extrait
+      return ch || l[0];
+    }
     function showBgVideo(a) {
       var slug = a.dataset.view;
       warmThumbs(slug);
       loadDP(slug).then(function (d) {
         if (!bgWanted(a)) return;
-        var f = d && (WORK[slug] || []).filter(function (p) { return p.f && p.video; }).sort(function (x, y) { return (x.fo || 0) - (y.fo || 0); })[0];
+        var f = d && listFilm(slug);
         if (!f) { showBg(a); return; } // pas de fiche ou pas d'extrait : image s'il y en a une
         if (bgvid.dataset.src !== f.video) { bgvid.src = f.video; bgvid.dataset.src = f.video; }
-        bgvid.style.setProperty("--z", f.zoom > 1 ? f.zoom : 1); bgvid.style.setProperty("--zp", f.zoomPos || "50% 50%"); bgvid.style.setProperty("--pp", (f.phoneX !== undefined ? f.phoneX : 50) + "%"); // cadrage téléphone (admin)
+        bgvid.style.setProperty("--z", f.zoom > 1 ? f.zoom : 1);
+        if (f.phoneZoom !== undefined) bgvid.style.setProperty("--zm", f.phoneZoom); else bgvid.style.removeProperty("--zm"); // zoom téléphone séparé (admin)
+        bgvid.style.setProperty("--zp", f.zoomPos || "50% 50%");
+        bgvid._xs = f.phoneXs && f.phoneXs.length ? f.phoneXs : null; bgvid._x0 = f.phoneX !== undefined ? f.phoneX : 50; bgPan(); // cadrage téléphone (admin) ; points de cadrage = autre position à partir d'un instant
         try { bgvid.currentTime = 0; } catch (e) {}
         bgvid.onplaying = function () { if (bgWanted(a)) bgvid.classList.add("on"); };
         var pr = bgvid.play(); if (pr && pr.catch) pr.catch(function () {});
       });
     }
+    // Cadrage téléphone qui change dans l'extrait (admin : `phoneXs` = [{ t, x }], t en secondes depuis le début de l'extrait) : position de départ `phoneX`, puis la dernière position dont l'instant est passé.
+    function bgPan() {
+      var x = bgvid._x0, t = bgvid.currentTime || 0;
+      if (bgvid._xs) bgvid._xs.forEach(function (q) { if (t >= q.t - .02) x = q.x; });
+      bgvid.style.setProperty("--pp", x + "%");
+    }
+    bgvid.addEventListener("timeupdate", bgPan); bgvid.addEventListener("seeked", bgPan);
+    if (bgvid.requestVideoFrameCallback) (function cb() { bgvid.requestVideoFrameCallback(cb); bgPan(); })(); // à l'image près (le timeupdate est trop lent pour tomber sur la coupe)
     // Le fond suit le nom survolé, focalisé, ou au centre de la roulette (téléphone).
     var roulSel = null;
     function bgWanted(a) { return a.matches(":hover") || a === document.activeElement || a.dataset.view === roulSel; }
@@ -471,7 +488,7 @@
 
     // Extrait du fond d'un chef op (1er film FEATURED), sans le jouer : pour le préchargement autour du nom survolé.
     function bgSnip(slug) {
-      return loadDP(slug).then(function (d) { var f = d && (WORK[slug] || []).filter(function (p) { return p.f && p.video; }).sort(function (x, y) { return (x.fo || 0) - (y.fo || 0); })[0]; return f && f.video; });
+      return loadDP(slug).then(function (d) { var f = d && listFilm(slug); return f && f.video; });
     }
     var listeNoms = Array.prototype.slice.call(document.querySelectorAll("li a"));
     function autour(a) {
@@ -565,7 +582,7 @@
     // Feed selectif par technicien : fiches data/dps/<slug>.json, chargees a la demande.
     // f: true = fait partie des projets FEATURED (fo = rang) ; img: chemin d'une image de couverture (optionnel).
     var CATS = ["FEATURED", "BEAUTY", "TEXTURES", "FOOD", "COMEDY", "LIFESTYLE", "AUTOMOTIVE"];
-    var WORK = {}, CATS_BY = {}, TEMPLATE = {}, SHOW = {}, FEATLAB = {}, loading = {};
+    var WORK = {}, CATS_BY = {}, TEMPLATE = {}, SHOW = {}, FEATLAB = {}, LISTF = {}, loading = {};
     function loadDP(slug) {
       if (!loading[slug]) loading[slug] = (slug === SPOT ? getJSON("spotlight.json").then(spotToDP) : slug === FIC ? getJSON("fiction.json").then(ficToDP) : getJSON("dps/" + slug + ".json"))
         .then(function (d) { return VC_P.then(function () { register(d); if (!MULTI[slug]) live(d); return d; }); }, function () { return null; });
@@ -891,6 +908,7 @@
       ["img", "cv"].forEach(function (k) { if (a[k] && !/^(https?:|data:|\/)/.test(a[k])) a[k] = DATA_BASE + "dps/" + a[k]; });
       ABOUT[d.slug] = a;
       TEMPLATE[d.slug] = d.template || "default";
+      LISTF[d.slug] = d.listFilm; // film de la liste des chefs op (choisi dans l'admin)
       FEATLAB[d.slug] = d.featuredName || ""; // nom affiché de l'onglet FEATURED (renommé dans l'admin)
       SHOW[d.slug] = d.showcase || []; // onglets en présentation « vidéo + stills » (interrupteur de l'admin)
       return d;

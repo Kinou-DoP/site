@@ -43,3 +43,6 @@ Note de tâche : à lire seulement quand la tâche touche ce sujet. Règles gén
 
 
 `edits.json` : `hovOnly: true` (09/12) = l'extrait importé (`snipVideo`) d'un projet de stills ne joue qu'au survol ; `vcApply` pose `nosnip`, la galerie reste au clic.
+
+- `listFilm` (fiche d'un chef op, optionnel) : id du film FEATURED dont l'extrait joue au survol du nom dans la liste ; absent = le 1er FEATURED avec extrait.
+- `overrides[film].phoneXs` : points de cadrage téléphone du fond de la liste, `[{ t, x }]` (t en s depuis le début de l'extrait, x en % ; avant le 1er point = `phoneX`).
