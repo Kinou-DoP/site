@@ -631,3 +631,4 @@ sur l'API GitHub (lecture/écriture des JSON) et les tokens.
 - 28/12 — Référencement : chaque page (chef op, onglet, spotlight, fiction, contact, liste) est servie par `functions/_middleware.js` avec titre, description, adresse de référence kinou.fr, données structurées et texte pour les robots ; `/sitemap.xml` (`functions/sitemap.xml.js`), `robots.txt`. Sur kinou.fr, images et CV lus sur raw (plus par la fonction).
 - 28/12 — Mise en production : branche de production Cloudflare passée de `beta` à `main`.
 - 28/12 — kinou.fr et www.kinou.fr en ligne sur Cloudflare Pages (fin du site Squarespace).
+- 28/12 — Icône d'onglet (diaphragme kinou sur rond blanc) : `favicon.ico`, `assets/img/`.
