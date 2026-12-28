@@ -809,7 +809,7 @@
     ds.forEach(function (d) { if (!ro[d]) return; var g = groups.filter(function (x) { return x[0] === ro[d]; })[0]; if (g) g[1].push(d); else groups.push([ro[d], [d]]); });
     if (!h.dop) groups.forEach(function (g, gi) {
       p.appendChild(document.createTextNode((lines.length || gi ? "\n" : "") + g[0] + " "));
-      g[1].forEach(function (d, j) { if (j) p.appendChild(document.createTextNode(" & ")); var sl = dpSlug({ dps: DPS }, d); p.appendChild(sl ? el("a", { href: ROOT + sl + "/", text: dpName({ dps: DPS }, d) }) : document.createTextNode(d)); });
+      g[1].forEach(function (d, j) { if (j) p.appendChild(document.createTextNode(j === g[1].length - 1 ? " & " : ", ")); var sl = dpSlug({ dps: DPS }, d); p.appendChild(sl ? el("a", { href: ROOT + sl + "/", text: dpName({ dps: DPS }, d) }) : document.createTextNode(d)); });
     });
     cap.appendChild(p);
     if (aw && !wide) cap.appendChild(aw);

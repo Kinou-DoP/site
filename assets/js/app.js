@@ -600,12 +600,21 @@
       var k = plainName(n), d = DPS.filter(function (x) { return plainName(x.name) === k; })[0];
       return d ? { name: d.name, slug: d.slug } : { name: String(n).replace(/\s+[-–]\s+/g, "-") };
     }
+    // Listes de noms « A », « A & B », « A, B & C » (Gus 28/12) ; mêmes rôles = une seule ligne (« Showrunner A & B »), fautes de frappe comprises (« Showrunnner »).
+    function jnames(l) { return l.length < 2 ? (l[0] || "") : l.slice(0, -1).join(", ") + " & " + l[l.length - 1]; }
+    function roleKey(r) { return String(r || "").toLowerCase().replace(/[^a-z0-9àâäéèêëîïôöùûüç ]/g, " ").replace(/\s+/g, " ").trim().replace(/(.)\1+/g, "$1"); }
+    // Textes au survol d'une vignette (Gus 28/12) : réal et prod seulement ; spotlight / fiction : + notre chef op (ceux qui ont une page), pas les autres chefs op ni les autres crédits.
+    function hoverSub(p) {
+      if (p.subShort !== undefined) return p.subShort;
+      return String(p.sub || "").split("\n").map(function (x) { return x.trim(); }).filter(function (x) { return x && !/^(?:co-)?dop\.?\s+/i.test(x); }).slice(0, 2).join("\n");
+    }
+    function hoverDps(p) { var l = p.ours || p.dps || [], on = l.filter(function (d) { return d && d.slug; }); return on.length ? on : l; }
     // Ligne « DoP Nom & Nom » (spotlight) : noms en blanc cassé, liens vers la page du chef op.
-    function dpLine(p, cls, fromPlayer) {
+    function dpLine(p, cls, fromPlayer, list) {
       var who = document.createElement("p"); who.className = cls;
-      who.appendChild(document.createTextNode("DoP "));
-      p.dps.forEach(function (d, k) {
-        if (k) who.appendChild(document.createTextNode(" & "));
+      who.appendChild(document.createTextNode("DoP ")); list = list || p.dps;
+      list.forEach(function (d, k) {
+        if (k) who.appendChild(document.createTextNode(k === list.length - 1 ? " & " : ", "));
         var a = document.createElement(d.slug ? "a" : "span"); a.textContent = d.name; // nom complet, avec AFC / SBC… (Gus 27/11)
         if (d.slug) {
           a.href = pageURL(d.slug);
@@ -834,10 +843,14 @@
       dops = dops.filter(Boolean); var ro = {}; Object.keys(e.roles || {}).forEach(function (n) { if (e.roles[n]) ro[plainName(n)] = e.roles[n]; });
       var main = dops.filter(function (n) { return !ro[plainName(n)]; }), oth = dops.filter(function (n) { return ro[plainName(n)]; });
       var nm = function (n) { return dpByName(n).name; }, /* nom complet, avec AFC / SBC… quand le chef op a une page (Gus 27/11) */ lines = [e.dir !== undefined ? e.dir : plain[0] || "", e.prod !== undefined ? e.prod : plain[1] || ""];
-      if (multi) { if (e.dops || e.roles) p.dps = main.map(dpByName); }
-      else if (ro[me]) { if (main.length) lines.push("DoP " + main.map(nm).join(" & ")); }
-      else { var co = main.filter(function (n) { return plainName(n) !== me; }); if (co.length) lines.push("co-DoP " + co.map(nm).join(" & ")); }
-      oth.forEach(function (n) { lines.push(ro[plainName(n)] + " " + nm(n)); });
+      if (multi) { if (e.dops || e.roles) p.dps = main.map(dpByName); p.ours = dops.map(dpByName).filter(function (x) { return x.slug; }); } // ours : nos chefs op (avec une page), pour le survol
+      else if (ro[me]) { if (main.length) lines.push("DoP " + jnames(main.map(nm))); }
+      else { var co = main.filter(function (n) { return plainName(n) !== me; }); if (co.length) lines.push("co-DoP " + jnames(co.map(nm))); }
+      // Même rôle = une ligne (Gus 28/12) : « Showrunner A, B & C », « Co Cinematographer A & B »
+      var rg = [], rgk = {};
+      oth.forEach(function (n) { var r = ro[plainName(n)], k = roleKey(r); if (rgk[k] === undefined) { rgk[k] = rg.length; rg.push([r, []]); } else if (r.length < rg[rgk[k]][0].length) rg[rgk[k]][0] = r; rg[rgk[k]][1].push(nm(n)); });
+      rg.forEach(function (g) { lines.push(g[0] + " " + jnames(g[1])); });
+      p.subShort = [lines[0], lines[1]].filter(Boolean).join("\n"); // réal et prod seuls (survol des vignettes)
       p.sub = lines.concat(plain.slice(2)).filter(Boolean).join("\n");
     }
     // Fiche JSON -> format interne du prototype (WORK, CATS_BY, ABOUT).
@@ -1094,7 +1107,7 @@
       else if (p.dps && p.dps.length) {
         var who = document.createElement("div"); who.className = "pdps";
         p.dps.forEach(function (d, k) {
-          if (k) who.appendChild(document.createTextNode(" & "));
+          if (k) who.appendChild(document.createTextNode(k === p.dps.length - 1 ? " & " : ", "));
           var a = document.createElement(d.slug ? "a" : "span"); a.textContent = d.name; // nom complet, avec AFC / SBC… (Gus 27/11)
           if (d.slug) { a.href = pageURL(d.slug); a.addEventListener("click", function (e) { if (newTab(e)) return; e.preventDefault(); dpFromPlayer(d, a, p); }); }
           who.appendChild(a);
@@ -1592,9 +1605,9 @@
         var meta = document.createElement("div"); meta.className = "meta";
         var h = document.createElement("h3"); h.textContent = dtitle(p);
         // Sans crédits : rien sous le titre (la catégorie est déjà l'onglet, ou affichée à part dans FEATURED : .ccat).
-        var s = document.createElement("p"); s.textContent = p.sub || "";
+        var s = document.createElement("p"); s.textContent = hoverSub(p); // survol : réal et prod seulement (Gus 28/12) ; tous les crédits au clic
         meta.appendChild(h); if (s.textContent) meta.appendChild(s);
-        if (p.dps && p.dps.length && MULTI[slug]) meta.appendChild(dpLine(p, "cdop"));
+        var hdp = hoverDps(p); if (hdp.length && MULTI[slug]) meta.appendChild(dpLine(p, "cdop", false, hdp));
         // Fiction : date de sortie (carré blanc au survol), seulement dans NEW RELEASES et COMING SOON.
         // Fiction : genre puis plateformes (« FEATURE FILM · NETFLIX ») en haut à gauche, affichés au survol / à la sélection.
         var ftag = slug === FIC ? [p.genre].concat(p.platforms || []).filter(Boolean) : [];
