@@ -453,7 +453,8 @@
     // Film dont l'extrait joue au survol du nom dans la liste (et en fond de la roulette) : celui choisi dans l'admin (`listFilm` de la fiche), sinon le 1er FEATURED qui a un extrait (Gus 28/12).
     function listFilm(slug) {
       var l = (WORK[slug] || []).filter(function (p) { return p.f && p.video; }).sort(function (x, y) { return (x.fo || 0) - (y.fo || 0); }), w = LISTF[slug];
-      return (w !== undefined && l.filter(function (p) { return String(p.slate) === String(w); })[0]) || l[0];
+      var ch = w !== undefined && (WORK[slug] || []).filter(function (p) { return String(p.slate) === String(w) && p.video; })[0]; // choisi dans l'admin : n'importe quel film de la fiche qui a un extrait
+      return ch || l[0];
     }
     function showBgVideo(a) {
       var slug = a.dataset.view;
