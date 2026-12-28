@@ -600,6 +600,19 @@
       var k = plainName(n), d = DPS.filter(function (x) { return plainName(x.name) === k; })[0];
       return d ? { name: d.name, slug: d.slug } : { name: String(n).replace(/\s+[-–]\s+/g, "-") };
     }
+    // Crédits du lecteur : un chef op de l'agence (qui a une page) est en blanc et cliquable partout dans les lignes, même avec un rôle précis
+    // (« Ep 5 & 7 Cinematographer Christophe Nuyens », Gus 28/12 : il n'était ni en gras ni cliquable).
+    function credText(el, text) {
+      var names = DPS.map(function (d) { return d.name; }).filter(function (n) { return n && text.indexOf(n) > -1; }).sort(function (a, b) { return b.length - a.length; });
+      if (!names.length) { el.textContent = text; return; }
+      var re = new RegExp("(" + names.map(function (n) { return n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }).join("|") + ")", "g");
+      text.split(re).forEach(function (part, i) {
+        if (i % 2 === 0) { if (part) el.appendChild(document.createTextNode(part)); return; }
+        var d = DPS.filter(function (x) { return x.name === part; })[0], a = document.createElement("a"); a.className = "cdp"; a.textContent = part;
+        if (d && d.slug) { a.href = pageURL(d.slug); a.addEventListener("click", function (e) { e.stopPropagation(); if (newTab(e)) return; e.preventDefault(); toDP(d, a, true); }); }
+        el.appendChild(a);
+      });
+    }
     // Listes de noms « A », « A & B », « A, B & C » (Gus 28/12) ; mêmes rôles = une seule ligne (« Showrunner A & B »), fautes de frappe comprises (« Showrunnner »).
     function jnames(l) { return l.length < 2 ? (l[0] || "") : l.slice(0, -1).join(", ") + " & " + l[l.length - 1]; }
     function roleKey(r) { return String(r || "").toLowerCase().replace(/[^a-z0-9àâäéèêëîïôöùûüç ]/g, " ").replace(/\s+/g, " ").trim().replace(/(.)\1+/g, "$1"); }
@@ -1117,7 +1130,7 @@
       // Films Narrative : leurs types de contenu en bas à droite de la vidéo (comme sur la vignette ; Gus 29/10).
       var plab = narrTypes(p); if (plab.length && curCat === "FEATURED") plab = [p.cat].concat(plab);
       if (plab.length) { var pt = document.createElement("span"); pt.className = "ptypes"; pt.textContent = plab.join(" · "); pcap.insertBefore(pt, pcap.firstChild); }
-      var s = document.createElement("p"); s.textContent = p.sub || p.cat; pcap.appendChild(s);
+      var s = document.createElement("p"); if (p.sub) credText(s, p.sub); else s.textContent = p.cat; pcap.appendChild(s);
       if (spotDps) pcap.appendChild(dpLine(p, "pdop", true));
       fillInfo(p);
       buildStills(p, src, solo);

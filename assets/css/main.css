@@ -517,6 +517,8 @@ body.cpage .modes { display: none; }
 /* Spotlight : « DoP Nom » en dernière ligne des crédits, noms en blanc cassé, liens vers la page du chef op. */
 .meta .cdop a, #player .pdop a { color: var(--kinou-fg); padding: 0; font: inherit; transition: opacity .2s; }
 .meta .cdop a:hover, #player .pdop a:hover { opacity: .7; }
+#player .pcap p a.cdp { color: var(--kinou-fg); padding: 0; font: inherit; transition: opacity .2s; }
+#player .pcap p a.cdp:hover { opacity: .7; }
 
 /* Contact (body.cpage, data/contact.json) : un générique de fin. Rôle à droite d'un axe central, nom à gauche, e-mail et
    téléphone dessous. Lignes qui montent l'une après l'autre à l'arrivée.
