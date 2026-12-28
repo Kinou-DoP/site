@@ -630,3 +630,4 @@ sur l'API GitHub (lecture/écriture des JSON) et les tokens.
 - 28/12 — Lecteur : un chef op de l'agence est en blanc et cliquable dans toutes les lignes de crédits, même avec un rôle précis (`credText`, `a.cdp`) ; avant, seulement dans la ligne « DoP Nom » (donc pas Christophe Nuyens sur Harry Potter, rôle « Ep 5 & 7 Cinematographer »).
 - 28/12 — Référencement : chaque page (chef op, onglet, spotlight, fiction, contact, liste) est servie par `functions/_middleware.js` avec titre, description, adresse de référence kinou.fr, données structurées et texte pour les robots ; `/sitemap.xml` (`functions/sitemap.xml.js`), `robots.txt`. Sur kinou.fr, images et CV lus sur raw (plus par la fonction).
 - 28/12 — Mise en production : branche de production Cloudflare passée de `beta` à `main`.
+- 28/12 — kinou.fr et www.kinou.fr en ligne sur Cloudflare Pages (fin du site Squarespace).
