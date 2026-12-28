@@ -2,7 +2,7 @@
 Site statique Kinou
 
 - `index.html` : structure ; `assets/css/main.css` : styles ; `assets/js/app.js` : logique.
-- Données : écrites par l'admin (https://kinou-admin.netlify.app) dans le repo `kinou-agency/admin`, lues par le site
+- Données : écrites par l'admin (https://kinou-admin.netlify.app) dans le repo `Kinou-DoP/admin`, lues par le site
   via `/api/data` directement dans GitHub (variable Netlify secrète `GITHUB_DATA_TOKEN`, lecture seule).
   Clips synchronisés depuis Slate par `netlify/functions/`.
 - Test en local : `python3 -m http.server` puis http://localhost:8000 (fetch ne marche pas en `file://` ;
@@ -13,6 +13,7 @@ Site statique Kinou
 ## À faire plus tard
 
 ### Site
+- **Téléphone en paysage et tablette** : mise en page dédiée à faire.
 - **Vraies adresses de pages (référencement Google)** : remplacer `kinou.fr/#slug` par des adresses réelles
   (`kinou.fr/<adresse>/`), Google ignorant ce qui suit le `#`. Les anciennes adresses n'ont pas de logique
   commune : chacune sera saisie à la main dans l'admin. Ajouter aussi un titre et une description par page.
@@ -23,19 +24,27 @@ Site statique Kinou
 - **Onglet ouvert par défaut** quand `#featured` n'est pas le premier showreel du bundle : aujourd'hui
   FEATURED reste ouvert par défaut ; à décider.
 - **Photos de survol de la liste** (`images/<slug>.jpg`) : aujourd'hui fonds colorés provisoires.
-- **Les ~73 autres DPs** à ajouter (un bundle Slate chacun, selon la convention du CLAUDE.md).
+- **Les ~73 autres DPs** à ajouter (un bundle Slate chacun, selon la convention de docs/donnees.md).
 - **Lara Perrotte Boucard** : brancher la synchronisation Slate quand son bundle suit la convention
   (`#featured`, `#narrative`, `#commercial` à créer, `#music video`, `#fashion`, `#comedy`) et reprendre
   en corrections les titres retouchés (ex. « Stings - Energy Drink », « Louis Vuitton - FLIGHT MODE… »).
 - **Badge « Powered by Netlify »** sur le site officiel : vérifier après un nouveau déploiement ;
   s'il reste, c'est lié au plan gratuit (plan payant ou autre hébergeur).
+- **Crédits Netlify avant kinou.fr** : faire tourner le site une semaine avec un peu de trafic, puis lire le détail
+  de consommation (Netlify → Check credit usage). Leviers si c'est juste : vignettes en 600 px au lieu de 800,
+  cache navigateur plus long ; en dernier recours, Cloudflare Pages (trafic gratuit illimité).
 - **Nom de domaine** : brancher kinou.fr sur `main` quand la beta est validée.
 
+### Admin (à faire après le 18 novembre, pour ne pas consommer de crédits avant)
+- Le préchauffage des vignettes de l'admin demande la taille 800 px (`w=800&q=75`) ; le site choisit maintenant la
+  taille selon l'écran (`w=600` à `1200`, multiples de 200, `q=80`). Aligner `warmThumbs` dans `admin/assets/js/admin.js`
+  (préchauffer les tailles courantes : 600 et 1000).
+
 ### GitHub
-- **Passer `kinou-agency` en organisation** (aujourd'hui compte personnel) pour que chacun ait son compte
-  et son token. Avant : créer les comptes perso (Gus, beau-frère), ajouter une connexion email/mot de passe
-  sur Netlify et refaire la connexion GitHub de claude.ai. Puis Settings → Account → Turn into an organization.
-  Après : réautoriser GitHub dans Netlify (`kinou-test`, `kinou-admin`) et réinstaller l'application Claude.
+- **Organisation GitHub `Kinou-DoP`** (oct. 2026) : les dépôts site, admin et app y ont été déplacés depuis le compte
+  personnel `kinou-agency` (resté le compte de Gus, propriétaire de l'organisation). Chacun a son propre compte GitHub,
+  invité dans l'organisation, et crée ses tokens « fine-grained » avec Resource owner = Kinou-DoP.
+- **Collègues** : un compte GitHub chacun (créé par Gus si besoin) et leur propre token pour l'admin.
 - **Mini-applis des collègues** : pas de compte GitHub pour eux ; la clé GitHub reste côté serveur (Netlify),
   accès par mot de passe ou code personnel.
 

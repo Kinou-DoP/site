@@ -1,0 +1,14 @@
+# Cloudflare Pages : lien court d'une bande kinou.fr/b/<code> → page des bandes (l'adresse reste affichée telle quelle).
+/b/:code  /b/  200
+
+# Adresses de l'ancien site Squarespace qui n'existent plus ici : on les envoie vers la page la plus proche (référencement).
+/spotlight-ref/*  /spotlight/  301
+/fiction-ref/*  /fiction/  301
+/spotlight-ref  /spotlight/  301
+/fiction-ref  /fiction/  301
+/mentions-legales  /contact/  301
+/roulette-magique  /  301
+/damien-morisot-cinematographer/*  /cinematographers/  301
+/raphael-bourdin-cinematographer/*  /cinematographers/  301
+/damien-morisot-cinematographer  /cinematographers/  301
+/raphael-bourdin-cinematographer  /cinematographers/  301
