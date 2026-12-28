@@ -16,9 +16,9 @@ Note de tâche : à lire seulement quand la tâche touche ce sujet. Règles gén
 - **Slate** héberge les vidéos (CloudFront `d1ko11x0ybxl0h`) et les images (`images.slatecdn.net`, URLs signées). Depuis le 17/11
   Slate refuse les demandes sans User-Agent (`UA` dans `slate.mjs`). Si `images.slatecdn.net` tombe, `slateRaw` / `loadImg` chargent
   l'original sur S3 (adresse en base64 dans l'URL signée). Étude en cours pour remplacer Slate : dépôt notes.
-- **Mise en production (kinou.fr)** : domaine chez OVH (mails chez Microsoft 365), DNS chez Cloudflare (28/12), tout le mail en
-  « DNS only ». Reste : validation, fusion `beta` → `main`, branche de production Cloudflare = `main`, domaines `kinou.fr` et
-  `www.kinou.fr` sur le projet, puis `SITE_PAGES` / `SITE_VIEW` de l'admin. Anciennes adresses Squarespace : `_redirects`.
+- **Production (kinou.fr, 28/12)** : projet Cloudflare Pages « kinou », branche de production **`main`** ; `beta` se voit sur
+  https://beta.kinou-4tv.pages.dev/ et https://kinou-dop.github.io/site/. Domaine chez OVH (mails chez Microsoft 365), DNS chez
+  Cloudflare, tout le mail en « DNS only ». Mettre en ligne = fusionner `beta` → `main` (accord de Gus).
 - **Référencement** (28/12) : sur Cloudflare, `functions/_middleware.js` sert le site lui-même (`index.html`, bloc `<!--seo-->`
   remplacé) aux adresses des pages, avec titre, description, `canonical` kinou.fr et texte `<noscript>` ; `functions/sitemap.xml.js`,
   `robots.txt`. Les `<slug>/index.html` du robot ne servent plus qu'à GitHub Pages. Après la mise en ligne : Google Search Console.
