@@ -1121,7 +1121,7 @@
       if (src) {
         var v = document.createElement("video");
         v.controls = true; v.autoplay = true; v.playsInline = true; v.preload = "auto";
-        if (p.img) v.poster = ourImg(p.img);
+        if (p.img) v.poster = thumb(p.img, 1600);
         v.src = src; pstage.appendChild(v);
         var pr = v.play(); if (pr && pr.catch) pr.catch(function () {});
       } else if (solo) {
@@ -1350,7 +1350,7 @@
         if (x.title) { var t = document.createElement("h3"); t.className = "ptitle"; t.textContent = x.title; w.appendChild(t); }
         var v = document.createElement("video");
         v.controls = true; v.playsInline = true; v.preload = "metadata";
-        if (x.img) v.poster = ourImg(x.img);
+        if (x.img) v.poster = thumb(x.img, 1600);
         v.src = x.full || x.video; w.appendChild(v); (row || pgal).appendChild(w);
         if (seen) seen.observe(w); else reveal(w);
       });
@@ -1397,8 +1397,8 @@
       var n = stillsP.stills.length; i = (i + n) % n;
       plimg.textContent = "";
       var cr = stillsP.crops && stillsP.crops[i];
-      if (cr) { var w = document.createElement("div"); w.className = "plcr"; cropVars(w, cr); var iy = document.createElement("i"); iy.style.backgroundImage = 'url("' + ourImg(stillsP.stills[i]) + '")'; iy.setAttribute("role", "img"); iy.setAttribute("aria-label", stillsP.title || ""); w.appendChild(iy); plimg.appendChild(w); }
-      else { var im = document.createElement("img"); im.src = ourImg(stillsP.stills[i]); im.alt = stillsP.title; plimg.appendChild(im); }
+      if (cr) { var w = document.createElement("div"); w.className = "plcr"; cropVars(w, cr); var iy = document.createElement("i"); iy.style.backgroundImage = 'url("' + thumb(stillsP.stills[i], 1600) + '")'; iy.setAttribute("role", "img"); iy.setAttribute("aria-label", stillsP.title || ""); w.appendChild(iy); plimg.appendChild(w); }
+      else { var im = document.createElement("img"); im.src = thumb(stillsP.stills[i], 1600); im.alt = stillsP.title; plimg.appendChild(im); }
       if (!plight.classList.contains("on")) pushStep();
       plight.classList.toggle("multi", n > 1);
       stillsIdx = i; plight.classList.add("on");
